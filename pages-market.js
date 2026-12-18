@@ -74,7 +74,21 @@
     if(!path.startsWith('assets?'))throw Error('Use a public metadata URI.')
     return find(new URLSearchParams(path.slice(7)).get('q')||'',0,'cap',true)
   }
-  window.Market={find,request}
+  async function catalog(value,offset,key,direction){
+    await Promise.all([initial,archive])
+    const raw=value.trim().replace(/^\$/,'')
+    const term=raw.toLowerCase()
+    const list=mintRE.test(raw)?[coins.get(raw)].filter(Boolean):
+      [...coins.values()].filter(c=>!term||c.words.includes(term))
+    const field=key==='date'?'stamp':key
+    list.sort((a,b)=>{
+      const x=a[field],y=b[field]
+      if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x)
+      return direction*(x-y)
+    })
+    return {items:list.slice(offset,offset+12),more:list.length>offset+12}
+  }
+  window.Market={find,request,catalog,snapshot:initial}
   function stream(){
     if(typeof WebSocket==='undefined')return
     const socket=new WebSocket('wss://pumpportal.fun/api/data')

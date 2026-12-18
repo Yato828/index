@@ -14,18 +14,19 @@
     if(!/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}$/.test(x||''))x=''
     if(last===ca+'|'+x)return
     last=ca+'|'+x
+    window.memaqMint=ca
     for(const panel of panels){
       const copy=panel.querySelector('.contract'),social=panel.querySelector('.x-link')
       copy.disabled=!ca
-      copy.title=ca||'$INDEX contract address coming soon'
-      copy.setAttribute('aria-label',ca?'Copy $INDEX contract address '+ca:copy.title)
-      copy.querySelector('span').textContent=ca?ca.slice(0,5)+'…'+ca.slice(-5):'Coming soon'
+      copy.title=ca||'$MEMAQ contract address coming soon'
+      copy.setAttribute('aria-label',ca?'Copy $MEMAQ contract address '+ca:copy.title)
+      copy.querySelector('span').textContent=ca?ca.slice(0,5)+'…'+ca.slice(-5):'Mint pending'
       copy.onclick=async()=>{
         if(!ca)return
-        try{await navigator.clipboard.writeText(ca);notify('$INDEX address copied')}
-        catch{window.prompt('Copy $INDEX contract address',ca)}
+        try{await navigator.clipboard.writeText(ca);notify('$MEMAQ address copied')}
+        catch{window.prompt('Copy $MEMAQ contract address',ca)}
       }
-      social.title=x?'Index on X':'X profile coming soon'
+      social.title=x?'MEMAQ on X':'X profile coming soon'
       social.setAttribute('aria-label',social.title)
       social.setAttribute('aria-disabled',String(!x))
       if(x)social.href=x

@@ -32,7 +32,7 @@
     const photo=$('#center-token img')
     photo.hidden=!!ticker&&!art
     photo.classList.toggle('photo',!!art)
-    if(photo.getAttribute('src')!==(art||'mark.svg'))photo.src=art||'mark.svg'
+    if(photo.getAttribute('src')!==(art||'avatar.png'))photo.src=art||'avatar.png'
     $('#center-token strong').textContent=art||!ticker?'':'$'+ticker
   }
   function artwork(){
@@ -72,6 +72,10 @@
       moon.type='button'
       moon.setAttribute('aria-label',v?'View '+v.symbol+' in the index':'Choose index tokens')
       moon.onclick=()=>{
+        if(!phase&&(!value('name')||!value('symbol'))){
+          field(value('name')?'symbol':'name').focus()
+          return
+        }
         if(phase!==1)go(1)
         if(phase===1)query.focus()
       }
@@ -142,7 +146,7 @@
       showChoices()
       if(data.offline)$('#asset-options').append('Showing cached matches.')
     }catch{
-      if(req===revision)$('#asset-options').textContent='Search unavailable. Check the local service and retry.'
+      if(req===revision)$('#asset-options').textContent='Search unavailable. Check your connection and try again.'
     }
   }
   query.oninput=()=>{revision++;clearTimeout(timer);timer=setTimeout(search,350)}
@@ -151,14 +155,18 @@
   function storage(enabled){
     upload=!!enabled
     $('#manual').hidden=upload
-    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Only the token is created on pump.fun. The index is saved in this browser.'
+    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. Pairing and launch bonuses are not active.'
   }
   function go(n){
     if(busy||prepared)return
     try{
       if(n>0)metadata()
       if(n===1&&upload&&!field('image').files[0])throw Error('Choose a logo before continuing.')
-    }catch(e){result.textContent=e.message;return}
+    }catch(e){
+      result.textContent=e.message
+      result.scrollIntoView({block:'nearest'})
+      return
+    }
     phase=n
     $$('.phase').forEach((el,i)=>el.hidden=i!==n)
     $$('[data-phase]').forEach((el,i)=>{
