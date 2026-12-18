@@ -134,6 +134,8 @@ async function render(){
   const searchAll=all||!!q&&!coins.length
   let more=false
   if(searchAll){
+    empty.textContent="Searching the catalog…"
+    empty.hidden=false
     const data=await Market.catalog(query.value,offset,sort,direction)
     if(version!==revision)return
     coins=data.items
@@ -185,3 +187,4 @@ Market.snapshot.then(({items})=>{
   tape(sample)
   render()
 })
+window.addEventListener('catalog-ready',()=>{if(all||query.value)render()})

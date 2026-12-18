@@ -10,8 +10,8 @@
     coin.words=(coin.name+' '+coin.symbol+' '+coin.mint).toLowerCase()
     coins.set(coin.mint,coin)
   }
-  async function read(path){
-    const r=await fetch(path,{signal:AbortSignal.timeout(15000),credentials:'omit'})
+  async function read(path,timeout=15000){
+    const r=await fetch(path,{signal:AbortSignal.timeout(timeout),credentials:'omit'})
     if(!r.ok)throw Error('Fetch failed')
     return r.json()
   }
@@ -20,11 +20,12 @@
     updated=data.time
     return data
   }).catch(()=>({suggestions:[],count:0}))
-  const archive=read('archive.json').then(rows=>{
+  const archive=initial.then(()=>read('archive.json',90000)).then(rows=>{
     for(const [mint,symbol,name,stamp] of rows){
       if(!coins.has(mint))add({mint,symbol,name,date:new Date(stamp).toISOString()})
     }
     archived=true
+    window.dispatchEvent(new Event('catalog-ready'))
   }).catch(()=>{})
   async function jupiter(path){
     const hit=queries.get(path)
@@ -75,7 +76,7 @@
     return find(new URLSearchParams(path.slice(7)).get('q')||'',0,'cap',true)
   }
   async function catalog(value,offset,key,direction){
-    await Promise.all([initial,archive])
+    await initial
     const raw=value.trim().replace(/^\$/,'')
     const term=raw.toLowerCase()
     const list=mintRE.test(raw)?[coins.get(raw)].filter(Boolean):
@@ -86,6 +87,10 @@
       if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x)
       return direction*(x-y)
     })
+    if(!list.length&&!archived&&raw){
+      await archive
+      if(archived)return catalog(value,offset,key,direction)
+    }
     return {items:list.slice(offset,offset+12),more:list.length>offset+12}
   }
   window.Market={find,request,catalog,snapshot:initial}
