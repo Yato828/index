@@ -1,0 +1,50 @@
+.project-links .contract{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 15px;border:1px solid #d5d5d1;border-radius:99px;font-size:14px;letter-spacing:-.02em;white-space:nowrap;transition:background .22s,border-color .22s}
+.project-links .contract b{font-weight:600}
+.contract span{font-variant-numeric:tabular-nums;color:#5c5c59}
+.project-links .contract:disabled{opacity:1;cursor:default}
+.contract:disabled svg{display:none}
+.project-links .contract:enabled:hover{background:#eeeeeb;border-color:#bbb}
+.project-links .contract svg{width:15px;height:15px}
+.project-links .x-link{display:grid;place-items:center;width:36px;height:40px;color:inherit;transition:transform .24s}
+.x-link svg{width:20px;height:20px;fill:currentColor}
+.x-link[href]:hover{transform:scale(1.12)}
+.x-link[aria-disabled=true]{cursor:default}
+#project-message{position:fixed;bottom:32px;left:50%;translate:-50% 0;z-index:99;background:#101010;color:#fff;border-radius:30px;padding:13px 22px;font-size:14px;white-space:nowrap;box-shadow:0 0 0 1px #fff5;animation:appear .24s}
+
+.page header.project-links,#journey .end.project-links{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  --links-gap:clamp(20px,2.3vw,44px);
+}
+.project-links>:first-child{justify-self:start}
+.project-links>.contract{justify-self:center}
+.project-actions{justify-self:end;white-space:nowrap}
+.project-actions,.project-actions nav{display:flex;align-items:center;gap:var(--links-gap);margin:0}
+@media(max-width:900px){
+ .page header.project-links,#journey .end.project-links{--links-gap:14px}
+ .project-links .contract{font-size:13px;padding-inline:11px;gap:7px}
+ .project-links .x-link{width:28px}
+}
+@media(max-width:760px){
+ :root{--head:112px}
+ .page header.project-links,#journey .end.project-links{
+   grid-template-columns:1fr auto;
+   grid-template-rows:auto auto;
+   column-gap:8px;row-gap:4px;
+ }
+ .page header.project-links{grid-template-rows:60px 40px}
+ .project-links>.contract{grid-area:2/1/3/-1;min-height:34px}
+ .project-actions{grid-area:1/2}
+ .project-actions nav{width:auto;border:none;height:auto}
+}
+@media(max-width:420px){
+ .page header.project-links,#journey .end.project-links{--links-gap:10px}
+ .project-actions .x-link{width:24px}
+ .x-link svg{width:17px;height:17px}
+}
+@media(max-width:375px){
+ .project-actions nav [data-launch] svg,.end button[data-scroll] img{display:none}
+ .project-links .brand{font-size:15px}
+}

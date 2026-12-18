@@ -1,0 +1,299 @@
+'use strict'
+;(()=>{
+  const form=$('#issue'), result=$('#launch-result')
+  const submit=$('#submit-launch'),another=$('#new-launch'),back=$('#phase-back')
+  const field=k=>form.elements.namedItem(k),value=k=>field(k).value.trim()
+  const bytes=s=>new TextEncoder().encode(s).length
+  const uriOK=s=>/^(https:\/\/[^/\s]+\/[^\s]+|ipfs:\/\/[A-Za-z0-9]+(?:\/[^\s]*)?)$/.test(s)
+  let phase=0,art,prepared=false,upload=false,published='',busy=false
+  let members=[],options=[],suggestions=[],revision=0,timer
+  const query=$('#asset-query')
+  const addressLabel=m=>m.slice(0,6)+'…'+m.slice(-6)
+  const catMints=['7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr','MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5','WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk']
+  function metadata(){
+    const name=value('name'),symbol=value('symbol')
+    if(!name||!symbol||bytes(name)>32||bytes(symbol)>13)throw Error('Enter a name up to 32 bytes and a ticker up to 13 bytes.')
+    if(!/^[A-Z0-9]+$/.test(symbol))throw Error('Use letters and numbers for the ticker.')
+    const data={name,symbol,description:value('description')}
+    for(const key of ['website','twitter','telegram']){
+      const link=value(key)
+      if(!link)continue
+      if(!field(key).validity.valid||!link.startsWith('https://'))throw Error('Use a full HTTPS address for each social link.')
+      data[key]=link
+    }
+    const file=field('image').files[0]
+    if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2000000))throw Error('Choose a PNG, JPEG or WebP logo up to 2 MB.')
+    return data
+  }
+  function preview(){
+    const ticker=value('symbol')
+    $('#project-name').textContent=value('name')||'Your token'
+    $('#project-symbol').textContent='$'+(ticker||'TICKER')
+    const photo=$('#center-token img')
+    photo.hidden=!!ticker&&!art
+    photo.classList.toggle('photo',!!art)
+    if(photo.getAttribute('src')!==(art||'mark.svg'))photo.src=art||'mark.svg'
+    $('#center-token strong').textContent=art||!ticker?'':'$'+ticker
+  }
+  function artwork(){
+    if(art)URL.revokeObjectURL(art)
+    const file=field('image').files[0]
+    art=file&&file.size<=2000000&&['image/png','image/jpeg','image/webp'].includes(file.type)?URL.createObjectURL(file):null
+    const img=$('.artwork img')
+    img.hidden=!art
+    if(art)img.src=art
+    else img.removeAttribute('src')
+    $('#remove-image').hidden=!file
+    published='';preview()
+  }
+  field('image').onchange=artwork
+  $('#remove-image').onclick=()=>{field('image').value='';artwork()}
+  form.oninput=e=>{
+    if(e.target===query)return
+    if(phase===0){
+      published=''
+      if(e.target===field('symbol'))e.target.value=e.target.value.replace(/^\$/,'').toUpperCase()
+      preview()
+    }
+    if(!busy&&!prepared)result.textContent=''
+  }
+  function icon(container,v){
+    if(!v.icon?.startsWith('https://static.datapi.jup.ag/'))return
+    const img=new Image()
+    img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove()
+    img.src=v.icon;container.prepend(img)
+  }
+  function orbit(){
+    const group=$('#satellite-tokens'),lines=$('#spokes')
+    group.replaceChildren();lines.replaceChildren()
+    for(let i=0;i<5;i++){
+      const angle=i*Math.PI*2/5-Math.PI/2,x=195*Math.cos(angle),y=195*Math.sin(angle)
+      const v=members[i],moon=document.createElement('button')
+      moon.type='button'
+      moon.setAttribute('aria-label',v?'View '+v.symbol+' in the index':'Choose index tokens')
+      moon.onclick=()=>{
+        if(phase!==1)go(1)
+        if(phase===1)query.focus()
+      }
+      moon.className='moon'
+      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;animation-delay:'+i*45+'ms'
+      if(v){
+        const line=document.createElementNS('http://www.w3.org/2000/svg','line')
+        line.setAttribute('x2',x);line.setAttribute('y2',y);lines.append(line)
+        moon.classList.add('filled')
+        moon.title=v.symbol+' · '+v.mint
+        const text=document.createElement('span')
+        text.textContent=v.symbol.slice(0,8);moon.append(text);icon(moon,v)
+      }else moon.textContent='＋'
+      group.append(moon)
+    }
+  }
+  const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2})
+  const capText=v=>Number.isFinite(v.cap)&&v.cap>0?dollars.format(v.cap):'Cap unavailable'
+  function showChoices(){
+    const box=$('#asset-options')
+    box.replaceChildren()
+    for(const v of options){
+      const chosen=members.some(o=>o.mint===v.mint)
+      const btn=document.createElement('button')
+      btn.type='button';btn.className='asset-option'
+      btn.disabled=!chosen&&members.length>=5
+      btn.title=v.mint
+      btn.setAttribute('aria-pressed',chosen)
+      btn.innerHTML='<span><b>'+esc(v.symbol)+'</b> '+esc(v.name)+'<small>'+addressLabel(v.mint)+' · '+capText(v)+' · 1×</small></span>'+symbol(chosen?'check':'plus')
+      icon(btn,v)
+      btn.onclick=()=>{
+        if(chosen)members=members.filter(o=>o.mint!==v.mint)
+        else if(members.length<5)members.push(v)
+        sync()
+      }
+      box.append(btn)
+    }
+    if(!options.length)box.textContent='No results. Try a mint address.'
+  }
+  function renderMembers(){
+    $('#members').replaceChildren()
+    $('#amount').textContent=members.length+' of 5'
+    for(const v of members){
+      const b=document.createElement('button')
+      b.type='button'
+      b.title=v.mint+(v.updated?' · Snapshot retrieved '+new Date(v.updated).toLocaleString('en-US'):'')
+      b.setAttribute('aria-label','Remove '+v.symbol+', '+capText(v)+', starting multiplier 1×')
+      b.textContent='$'+v.symbol+' · '+capText(v)+' · 1×  ✕'
+      b.onclick=()=>{members=members.filter(o=>o.mint!==v.mint);sync()}
+      $('#members').append(b)
+    }
+  }
+  function sync(){
+    if(prepared||busy)return
+    renderMembers()
+    result.textContent=''
+    showChoices();orbit()
+  }
+  async function search(){
+    const req=++revision
+    $('#asset-options').textContent='Searching…'
+    try{
+      const data=await Market.request('assets?'+new URLSearchParams({q:query.value}))
+      if(req!==revision)return
+      options=data.items
+      if(!query.value)suggestions=options.filter(v=>catMints.includes(v.mint))
+      $('#cats').hidden=suggestions.length!==3
+      showChoices()
+      if(data.offline)$('#asset-options').append('Showing cached matches.')
+    }catch{
+      if(req===revision)$('#asset-options').textContent='Search unavailable. Check the local service and retry.'
+    }
+  }
+  query.oninput=()=>{revision++;clearTimeout(timer);timer=setTimeout(search,350)}
+  query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search()}}
+  $('#cats').onclick=()=>{members=suggestions.slice();sync()}
+  function storage(enabled){
+    upload=!!enabled
+    $('#manual').hidden=upload
+    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Only the token is created on pump.fun. The index is saved in this browser.'
+  }
+  function go(n){
+    if(busy||prepared)return
+    try{
+      if(n>0)metadata()
+      if(n===1&&upload&&!field('image').files[0])throw Error('Choose a logo before continuing.')
+    }catch(e){result.textContent=e.message;return}
+    phase=n
+    $$('.phase').forEach((el,i)=>el.hidden=i!==n)
+    $$('[data-phase]').forEach((el,i)=>{
+      el.disabled=i>n
+      el.classList.toggle('done',i<n)
+      el.setAttribute('aria-current',i===n?'step':'false')
+    })
+    result.textContent=''
+    submit.textContent=n?'Launch ↗':'Choose tokens →'
+    back.hidden=!n
+    if(n===1){
+      query.value=''
+      search()
+      for(const member of members){
+        if(Number.isFinite(member.cap)&&member.cap>0)continue
+        Market.request('assets?'+new URLSearchParams({q:member.mint})).then(({items})=>{
+          const quote=items.find(v=>v.mint===member.mint)
+          if(!members.includes(member)||!Number.isFinite(quote?.cap)||busy||prepared)return
+          Object.assign(member,{cap:quote.cap,updated:quote.updated})
+          renderMembers()
+        }).catch(()=>{})
+      }
+    }
+    else {clearTimeout(timer);revision++}
+    if(!reduced.matches)form.animate([{opacity:0,transform:'translateX(15px)'},{opacity:1,transform:'none'}],{duration:340})
+    if(!$('#launch').hidden)window.scrollTo(0,0)
+  }
+  $$('[data-phase]').forEach((b,i)=>b.onclick=()=>go(i))
+  back.onclick=()=>go(phase-1)
+  function open(list){
+    if(list&&!busy&&!prepared){members=list.slice(0,5);sync();go(0)}
+    if(location.hash!=='#/launch')location.hash='/launch'
+    else window.scrollTo(0,0)
+  }
+  window.LaunchProject={open}
+  $$('[data-launch]').forEach(b=>b.onclick=()=>open())
+  $('#cats').hidden=true
+  orbit();go(0)
+  const ready=Market.find().then(data=>storage(data.upload)).catch(()=>storage(false))
+  submit.disabled=true
+  ready.finally(()=>submit.disabled=false)
+  $('#download').onclick=()=>{
+    try{
+      if(!uriOK(value('art')))throw Error('Enter a public logo URL first.')
+      const data={...metadata(),image:value('art'),showName:true}
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+      a.download='metadata.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+    }catch(e){result.textContent=e.message}
+  }
+  another.onclick=()=>{
+    $$('#manual input,#download,#cats,#asset-query').forEach(el=>el.disabled=false)
+    prepared=false;form.reset();artwork();members=[];sync()
+    another.hidden=true;submit.disabled=false;submit.hidden=false
+    go(0)
+  }
+  async function connect(){
+    if(GodWallet.address)return GodWallet.address
+    const dialog=$('#wallet-dialog')
+    const closed=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}))
+    $('#wallet-button').click()
+    await closed
+    return GodWallet.address
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(busy||prepared||submit.disabled)return
+    if(!phase){go(1);return}
+    if(!upload&&(!uriOK(value('uri'))||bytes(value('uri'))>200)){result.textContent='Enter the public metadata URI, up to 200 bytes.';field('uri').focus();return}
+    if(!members.length){result.textContent='Select at least one token for your index.';return}
+    const index=members.map(v=>({t:v.symbol,mint:v.mint,m:1}))
+    let sent=false,tx
+    busy=true;submit.disabled=true
+    const route=location.hash
+    let interrupted=false
+    const interrupt=()=>{interrupted=true}
+    window.addEventListener('hashchange',interrupt)
+    function assertActive(){
+      if(interrupted||location.hash!==route||$('#launch').hidden)throw Error('Launch interrupted.')
+    }
+    try{
+      const data=metadata()
+      const {name,symbol}=data
+      result.textContent='Connecting wallet…'
+      const connection=connect()
+      form.inert=true
+      const address=await connection
+      assertActive()
+      if(!address){result.textContent='Connect a wallet to launch.';return}
+      let uri=upload?published:value('uri')
+      if(upload&&!uri){
+        const file=field('image').files[0]
+        if(!file)throw Error('Go back and choose a logo.')
+        result.textContent='Publishing metadata…'
+        const payload=new FormData()
+        for(const [k,v] of Object.entries({...data,image:file}))payload.append(k,v)
+        published=uri=(await Market.request('metadata',{method:'POST',body:payload})).uri
+      }
+      assertActive()
+      if(!uriOK(uri)||bytes(uri)>200)throw Error('Enter a valid metadata URI.')
+      result.textContent='Checking the token creation transaction on Solana…'
+      const {prepare}=await import('./pump-bundle.js')
+      tx=await prepare({address,name,symbol,uri})
+      assertActive()
+      if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
+      submit.textContent='Waiting for wallet…'
+      result.textContent='Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
+      await tx.send(t=>{assertActive();return GodWallet.sign(t,address)},signature=>{
+        sent=true
+        submit.textContent='Confirming on Solana…'
+        result.innerHTML='<a target="_blank" rel="noopener" href="https://solscan.io/tx/'+encodeURIComponent(signature)+'">View transaction ↗</a>'
+      })
+      result.insertAdjacentHTML('afterbegin','Token created. <a target="_blank" rel="noopener" href="https://pump.fun/coin/'+tx.mint+'">Open on pump.fun ↗</a> · ')
+      const item={id:tx.mint,launchMint:tx.mint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
+      saved.unshift(item)
+      const stored=persist()
+      result.append(document.createElement('br'))
+      const link=document.createElement('a')
+      link.href='#/index/'+item.id;link.textContent=stored?'Open saved index →':'Open session-only index →'
+      result.append(link)
+    }catch(err){
+      if(sent)result.prepend('Confirmation unsuccessful. Check the transaction before retrying. ')
+      else result.textContent=(err.code===4001?'Signature declined.':err.message||'Launch failed.')+(tx?' Check the mint before retrying: '+tx.mint:'')
+    }finally{
+      window.removeEventListener('hashchange',interrupt)
+      prepared=sent
+      if(sent){
+        submit.hidden=true;back.hidden=true
+        $$('[data-phase],.moon,#manual input,#download,#cats,#asset-query,#members button,.asset-option').forEach(el=>el.disabled=true)
+      }
+      another.hidden=!sent
+      busy=false
+      form.inert=false
+      submit.textContent='Launch ↗'
+      submit.disabled=sent
+    }
+  }
+})()

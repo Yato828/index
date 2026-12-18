@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index · Solana Launchpad</title>
+<meta name="description" content="Pick up to five Solana tokens. Turn their individual market cap movements into one multiplicative index">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<script>
+if((!location.hash || location.hash==='#/') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let first=true
+  try { first = !sessionStorage.getItem('index:entered') } catch {}
+  if(first) {
+    document.documentElement.classList.add('pre-entry')
+    setTimeout(()=>document.documentElement.classList.remove('pre-entry'),3500)
+  }
+}
+</script>
+<style>html.pre-entry{background:#101010}html.pre-entry .page{visibility:hidden}</style>
+<link rel="stylesheet" href="style.css?v=183acab882">
+<link rel="stylesheet" href="build.css?v=8155644429">
+<link rel="stylesheet" href="journey.css?v=63e39f0566">
+<link rel="stylesheet" href="launch.css?v=b3c104bd69">
+<link rel="stylesheet" href="engine.css?v=f143b3cc30">
+<link rel="stylesheet" href="project.css?v=96f76e012a">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="plus"><path d="M12 3v18M3 12h18"/></symbol>
+<symbol viewBox="0 0 24 24" id="cross"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="replay"><path d="M3 9a9.1 9.1 0 1 1 .7 8M3 3v6h6"/></symbol>
+<symbol viewBox="0 0 24 24" id="controls"><path d="M2 7h11m5 0h4M2 17h4m5 0h11"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+<symbol viewBox="0 0 24 24" id="check"><path d="M3 12l6 6 12-12"/></symbol>
+<symbol viewBox="0 0 24 24" id="info"><circle cx="12" cy="12" r="9.5"/><path d="M12 16v-5m0-3.4v.15" stroke-width="2"/></symbol>
+<symbol viewBox="0 0 24 24" id="bin"><path d="M3 6h18M5 6l1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+</defs></svg>
+<div class="page">
+<header class="project-links">
+<button class="brand" aria-label="Index, rotate logo"><img src="mark.svg" alt="" width="44" height="44">Index</button>
+  <button type="button" class="contract" disabled><b>$INDEX · CA</b><span>Coming soon</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3h9a2 2 0 0 1 2 2v1"/></svg>
+  </button>
+  <div class="project-actions">
+  <a class="x-link" target="_blank" rel="noopener noreferrer" aria-disabled="true" aria-label="X profile coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-7.2 8.23L23.27 22h-6.63l-5.2-7.18L5.15 22H2.04l7.95-9.09L1.87 2h6.8l4.71 6.3L18.9 2Zm-1.17 18h1.84L7.67 3.87H5.7L17.73 20Z"/></svg></a>
+<nav aria-label="Main"><a href="#/docs">Docs</a><button data-launch class="primary">Launch <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg></button></nav>
+  </div>
+</header>
+<main id="home">
+<section class="copy">
+<h1><span class="title-mask"><span class="title-a" id="count">Five tokens</span></span><span class="title-mask"><span class="title-b">One index</span></span></h1>
+<p class="lead">Pick up to five Solana tokens. Turn their individual market cap movements into one multiplicative index</p>
+<div class="ctas"><button data-launch class="primary">Launch token <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#plus"/></svg></button><button data-scroll="engine" class="secondary quiet">How it works ↓</button><button data-open="about" class="secondary quiet about-nav"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#info"/></svg> How it works</button></div>
+</section>
+<section class="canvas" id="diagram" aria-label="Index calculator">
+<canvas id="motion" width="900" height="900" aria-hidden="true"></canvas>
+<button id="hub" aria-label="Replay index animation" title="Replay animation"></button>
+</section>
+</main>
+<main id="docs" hidden>
+  <aside><h1>Docs</h1></aside>
+  <article>
+    <section id="concept">
+      <h2>How Index works</h2>
+      <p>Choose up to five Solana tokens. Each starts at 1× when the index launches. If a token’s market cap doubles, its multiplier becomes 2×. If it halves, the multiplier becomes 0.5×. Multiply those values together to get the index value relative to launch.</p>
+      <p>Search Solana tokens, compare market cap changes and save your index in this browser. You can also launch a token on pump.fun with your Solana wallet. The index does not set the token’s market price or give holders ownership of the selected tokens or a right to payouts.</p>
+    </section>
+    <section id="calculator">
+      <h2>Using the calculator</h2>
+      <p>Select a circle on the home page. Search by token name, ticker or mint address. Choosing a replacement keeps the multiplier for that circle.</p>
+      <p>Move a slider to adjust a token’s market cap. The calculator updates the multiplier, formula and index value together. Each token starts with its latest available market cap or a default value.</p>
+    </section>
+    <section id="doc-formula">
+      <h2>The formula</h2>
+      <p>MCᵢ(0) is token i’s market cap at index launch. MCᵢ(t) is its current market cap. Divide the current figure by the launch figure, which must be positive. A move from $50M to $150M gives a 3× multiplier.</p>
+      <div class="math-list"></div>
+      <p>Here n is the number of tokens and G₀ is the starting index value. A ratio of 1 leaves the result unchanged. If any ratio reaches zero, the product is zero. The logarithmic steps apply only to positive ratios.</p>
+    </section>
+    <section id="examples">
+      <h2>How multipliers combine</h2>
+      <p>The index starts at 1×. The result depends on the combination of market cap changes. There is no fixed maximum in the formula.</p>
+      <div class="sample"><span>2 × 2 × 2 × 2 × 2</span><b>= 32×</b></div>
+      <div class="sample"><span>2 × 3 × 4 × 2 × 5</span><b>= 240×</b></div>
+      <div class="sample"><span>2 × 3 × 0.5</span><b>= 3×</b></div>
+      <div class="sample"><span>0.5 × 0.5 × 0.5</span><b>= 0.125×</b></div>
+      <p>When one market cap halves, it cuts the combined multiplier in half. Three successive factors of 0.5 leave 12.5% of the starting index value. Index values do not predict or guarantee returns.</p>
+    </section>
+    <section id="creation">
+      <h2>Launch a token</h2>
+      <p>Enter a name and ticker, add a logo and describe your token. If automatic upload is unavailable, publish your metadata and paste its public URI. Choose up to five tokens for your index. Check each mint address because different tokens can share a ticker.</p>
+      <p>Connect your Solana wallet and review the costs before signing. Signing creates a token on pump.fun without an initial purchase. If automatic upload is enabled, your logo and metadata are published to IPFS before signing and remain public even if you cancel.</p>
+    </section>
+    <section id="storage">
+      <h2>Data &amp; storage</h2>
+      <p>Explorer shows indexed pump.fun migrations. Its archive is partial. Launch also searches Solana tokens beyond this catalog. Prices and market caps are snapshots and may be unavailable or out of date.</p>
+      <p>Your browser saves the selected tokens at 1×. Saved indices use your multipliers instead of live prices or exact launch values. Clearing site data can remove saved indices without affecting tokens on Solana.</p>
+      <p class="credit">Historical data from Slinky21, Pumpfun v2 on Hugging Face, extracted and joined by mint. Licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0/).</p>
+    </section>
+  </article>
+</main>
+<main id="launch" hidden>
+  <section class="launch-copy">
+    <div class="steps" aria-label="Launch progress">
+      <button data-phase="0">Token</button><i></i><button data-phase="1">Index</button><button class="primary" id="wallet-button" aria-haspopup="dialog" aria-controls="wallet-dialog">Connect Wallet</button>
+
+    </div>
+    <form id="issue" autocomplete="off" novalidate>
+      <section class="phase">
+        <h1>Create token</h1>
+        <div class="identity-grid">
+          <label class="artwork"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="Logo">
+            <span>＋<small>Logo</small></span><img hidden alt="Selected logo"></label>
+          <div class="project-fields">
+            <label>Name<input name="name" maxlength="32" placeholder="Cat Season" required></label>
+            <label>Ticker<span class="currency">$<input name="symbol" maxlength="13" placeholder="CATS" required></span></label>
+          </div>
+        </div>
+        <div class="hint row"><span>PNG, JPG or WebP · Up to 2 MB</span><button id="remove-image" type="button" hidden>Remove logo</button></div>
+        <label class="description">Description <textarea rows="2" name="description" maxlength="500" placeholder="What is your project about?"></textarea></label>
+        <div class="socials">
+          <label>Website<input type="url" name="website" placeholder="https://" maxlength="300"></label>
+          <label>X<input type="url" name="twitter" placeholder="https://x.com/" maxlength="300"></label>
+          <label>Telegram<input type="url" name="telegram" placeholder="https://t.me/" maxlength="300"></label>
+        </div>
+      </section>
+      <section class="phase" hidden>
+        <h1>Build index</h1>
+        <p class="explain">Choose up to five tokens to power your index. Each token starts at 1× based on its market cap at launch</p>
+        <p class="explain">Market caps reflect the latest available data and may differ at launch.</p>
+        <div class="row"><b id="amount">0 of 5</b><button type="button" id="cats">Try Cat Season ↗</button></div>
+        <div id="members"></div>
+        <input type="search" id="asset-query" placeholder="Search name, ticker or mint address" aria-label="Search Solana tokens">
+        <div id="asset-options"></div>
+        <div id="manual" hidden>
+          <p class="explain">Automatic uploads are unavailable. Host your logo, paste its URL and download your token JSON. Publish that file and enter its URI below.</p>
+          <label>Public logo URL<input name="art" placeholder="https://… or ipfs://…"></label>
+          <button type="button" id="download">Download metadata.json ↓</button>
+          <label>Published metadata URI<input name="uri" maxlength="200" placeholder="https://… or ipfs://…"></label>
+        </div>
+        <p class="explain" id="storage-note"></p>
+        <p class="explain">Solana mainnet · No initial buy. Fees and rent apply. Signing creates your token permanently.</p>
+      </section>
+      <p id="launch-result" role="status"></p>
+      <div class="launch-actions"><button class="primary" id="submit-launch">Choose tokens →</button><button type="button" id="phase-back" hidden>Back</button><button type="button" id="new-launch" hidden>Start another launch</button></div>
+    </form>
+  </section>
+  <aside class="constellation" aria-label="Token preview">
+    <div class="map">
+      <svg viewBox="-250 -250 500 500" aria-hidden="true">
+        <circle r="195" class="guide"/><circle r="144" class="guide"/>
+        <g id="spokes"></g>
+      </svg>
+      <div id="center-token"><img src="mark.svg" alt=""><strong></strong></div>
+      <div id="satellite-tokens"></div>
+    </div>
+    <div class="project-label"><strong id="project-name">Your token</strong><span id="project-symbol">$TICKER</span></div>
+  </aside>
+</main>
+<main id="builder" hidden>
+  <section class="build-copy" aria-labelledby="build-title">
+    <form id="draft">
+      <h1 id="build-title">Build index</h1>
+      <div class="id-fields">
+        <label>Index name<input id="index-name" required maxlength="32" placeholder="Name your index" autocomplete="off"></label>
+        <label>Ticker<span class="ticker-input"><span>$</span><input aria-label="Ticker without dollar sign" id="index-ticker" required maxlength="8" placeholder="TICKER" autocomplete="off" spellcheck="false"></span></label>
+      </div>
+      <div class="thesis">
+        <div class="row"><label for="thesis">Thesis <span>Optional</span></label><span id="length"></span></div>
+        <textarea rows="1" id="thesis" maxlength="140" placeholder="Why do these tokens belong together?"></textarea>
+      </div>
+      <div class="composition">
+        <div class="row"><span>Tokens</span><span id="capacity"></span></div>
+        <div id="chosen-tokens"></div>
+      </div>
+      <p id="build-warning" class="warning" role="alert"></p>
+      <div class="ctas"><button class="primary">Save index</button><button class="quiet" id="clear-draft" type="button">Start over</button></div>
+    </form>
+    <div id="review" hidden></div>
+  </section>
+  <section class="diagram-col" aria-label="Preview your index">
+    <div id="build-stage">
+      <canvas id="build-canvas" width="900" height="900" aria-hidden="true"></canvas>
+      <button type="button" id="index-core" aria-label="Run calculation"></button>
+    </div>
+    <div id="mode" role="group" aria-label="Preview mode">
+      <button id="baseline" aria-pressed="false">At launch</button>
+      <button id="scenario" aria-pressed="true">Calculated</button>
+    </div>
+    <p id="at-start" hidden>All tokens start at 1×</p>
+    <div id="announce" aria-live="polite" class="sr"></div>
+  </section>
+</main>
+<footer id="build-footer" hidden>
+  <button id="preview-motion" class="quiet"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#replay"/></svg> Run calculation</button>
+  <div id="calculation"></div>
+  <button id="preview-edit" class="quiet"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#controls"/></svg> Edit multipliers</button>
+</footer>
+<div id="status" role="status" class="sr"></div>
+</div>
+<div class="track" aria-hidden="true"></div>
+<div id="journey">
+  <section id="engine">
+    <div class="engine-demo">
+      <p class="engine-title">Multiplicative Index Engine</p>
+      <h2><span class="lift-mask"><span>Where do</span></span> <span class="lift-mask"><span>your Xs</span></span> <span class="lift-mask"><span>come from?</span></span></h2>
+      <p id="reason">Each token generates a multiplier based on how its market cap changes from launch. Multiply those Xs together and you get your index value</p>
+      <div id="factors" aria-label="Calculated market caps"><div class="cap-key">Market cap · Default → Calculated</div></div>
+      <div id="expression"></div>
+      <div class="presets"><button data-preset="double">Five doubles</button><button data-preset="growth">240×</button><button data-preset="surge">1,000×</button><button data-preset="half">One falls 50%</button><button data-preset="loss">All fall 20%</button></div>
+    </div>
+    <div class="derivation">
+      <div class="row"><h3>Inside the formula</h3><a href="#/docs">Docs ↗</a></div>
+      <div class="math-list"></div>
+      <p id="log-note">G₀ = 1. Your multipliers determine the market caps and index value.</p>
+      <button class="quiet" data-scroll="market">Explore migrated tokens ↓</button>
+    </div>
+  </section>
+
+  <section id="discover" class="night">
+    <div class="explorer-intro">
+      <div class="explorer-copy reveal">
+        <h2 id="explore-heading">Token<br>Explorer</h2>
+        <p>Browse <span id="indexed"></span>tokens that graduated from pump.fun. Choose up to five for your index</p>
+        <button data-scroll="market" class="light">Find a token ↓</button>
+      </div>
+      <div class="confluence" aria-label="Five token suggestions">
+        <div id="tributaries"></div>
+        <svg viewBox="0 0 320 300" preserveAspectRatio="none" aria-hidden="true" id="routes"></svg>
+        <button type="button" id="destination" data-scroll="market" aria-label="Browse tokens">Index</button>
+      </div>
+    </div>
+    <div id="market" role="region" aria-labelledby="explore-heading">
+      <div class="filters">
+        <label><svg viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="lookup" type="search" placeholder="Name, ticker or mint address" aria-label="Find graduated tokens"></label>
+        <select id="ranking" aria-label="Order tokens"><option value="date">Latest migrations</option><option value="cap">Market cap</option></select>
+      </div>
+      <div class="feed-row"><div id="feed" role="status"></div><button id="refresh">Refresh ↻</button></div>
+      <div class="marketrow headings"><span>Token</span><span>Migrated</span><span>Price</span><span>24h</span><span>Market cap</span><span>Index</span></div>
+      <div id="coins"></div>
+      <div class="bottomline"><button id="prev">← Previous</button><span id="where"></span><button id="next">Next →</button></div>
+      <button id="history" hidden>Import older migrations</button>
+      <div id="basket" hidden><div id="picked"></div><button id="compose" class="light">Launch token →</button></div>
+    </div>
+  </section>
+  <footer class="end project-links">
+    <button data-scroll="top"><img src="mark.svg" alt="" width="32">Back to top ↑</button>
+  <button type="button" class="contract" disabled><b>$INDEX · CA</b><span>Coming soon</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3h9a2 2 0 0 1 2 2v1"/></svg>
+  </button>
+  <div class="project-actions">
+  <a class="x-link" target="_blank" rel="noopener noreferrer" aria-disabled="true" aria-label="X profile coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-7.2 8.23L23.27 22h-6.63l-5.2-7.18L5.15 22H2.04l7.95-9.09L1.87 2h6.8l4.71 6.3L18.9 2Zm-1.17 18h1.84L7.67 3.87H5.7L17.73 20Z"/></svg></a>
+    <a href="#/docs">Docs</a>
+    <button data-launch>Launch</button>
+  </div>
+  </footer>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+<div class="row"><h2 id="sheetTitle"></h2><button class="close" aria-label="Close" id="close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#cross"/></svg></button></div><div id="content"></div>
+</dialog>
+<dialog id="wallet-dialog" aria-labelledby="wallet-title">
+  <div class="row"><h2 id="wallet-title">Connect Wallet</h2><button class="close" aria-label="Close"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75"><use href="#cross"/></svg></button></div>
+  <p id="wallet-info"></p>
+  <div id="wallet-list"></div>
+  <p id="wallet-status" role="status"></p>
+</dialog>
+<div id="project-message" role="status" hidden></div>
+<script src="project.js?v=37d3410f33"></script>
+<script src="wallet.js?v=64dad36690"></script>
+<script src="motion.js?v=a2000c8ae5"></script>
+<script src="entrance.js?v=8aa9e3bb68"></script>
+<script src="app.js?v=aa7c241278"></script>
+<script src="build.js?v=00666ffa10"></script>
+<script src="field.js?v=e3396aa3a7"></script>
+<script src="pages-market.js?v=85e7b067a4"></script>
+<script src="journey.js?v=c6fc5f768b"></script>
+<script src="launch.js?v=36740779bd"></script>
+<script src="engine.js?v=b06a36f608"></script>
+</body>
+</html>
