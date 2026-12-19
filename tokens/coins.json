@@ -1,0 +1,112 @@
+[
+  {
+    "name": "dogwifhat",
+    "symbol": "WIF",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "icon": "tokens/wif.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/485a5bf35f136e6a00400c38e1f9a40dd1289c98bbe52eed6da47378f065c4bc.webp",
+    "cap": 115419680.89007983,
+    "price": 0.11555416234058007,
+    "change": -0.8862195500268063,
+    "updated": 1797621208738
+  },
+  {
+    "name": "Bonk",
+    "symbol": "BONK",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "icon": "tokens/bonk.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/7461f749f396872bdba0559323970190e22056d87f08792ce597c00f3c23a6d0.webp",
+    "cap": 172767069.2286143,
+    "price": 0.000001963390416556062,
+    "change": -0.08555074113036182,
+    "updated": 1797621240439
+  },
+  {
+    "name": "Popcat",
+    "symbol": "POPCAT",
+    "mint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+    "icon": "tokens/popcat.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/7079c4bc49c3527b333c9c483335c7d80c052f3e66d94f903ce1a2cbaecdf553.webp",
+    "cap": 24197627.36492266,
+    "price": 0.024693226927341837,
+    "change": 1.0067574129746706,
+    "updated": 1797621214183
+  },
+  {
+    "name": "cat in a dogs world",
+    "symbol": "MEW",
+    "mint": "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+    "icon": "tokens/mew.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/8bd01f49ee8db292698a2fcc3e7e4b94921ef777c61eeaed0c2e6183f30de8ab.webp",
+    "cap": 23237316.744567364,
+    "price": 0.00026143028104457384,
+    "change": -0.3636889754498097,
+    "updated": 1797620581175
+  },
+  {
+    "name": "Pudgy Penguins",
+    "symbol": "PENGU",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "icon": "tokens/pengu.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/108a00de537962c1ee525997222af5639243507d92d4a7a116deb77226f7bf87.webp",
+    "cap": 253550401.2293457,
+    "price": 0.003304760905846319,
+    "change": -1.8376462340201336,
+    "updated": 1797621201650
+  },
+  {
+    "name": "Wen",
+    "symbol": "WEN",
+    "mint": "WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk",
+    "icon": "tokens/wen.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/eeedb7dd67e4b846b8f920ef1d2134979f8fa41119f5f1a3f3f2f2bde2205fb9.webp",
+    "cap": 3328670.7241325104,
+    "price": 0.000004575174982427352,
+    "change": -8.678762456270228,
+    "updated": 1797621234387
+  },
+  {
+    "name": "Peanut the Squirrel",
+    "symbol": "PNUT",
+    "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+    "icon": "icons/pnut.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/5784b74a9393d10d2f965f42d99534050420d91d0193737d886b83c318d6e48f.webp",
+    "cap": 6650760.142570053,
+    "price": 0.00665183992960005,
+    "change": -4.2869597868303,
+    "updated": 1797621140356
+  },
+  {
+    "name": "Moo Deng",
+    "symbol": "MOODENG",
+    "mint": "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
+    "icon": "icons/moodeng.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/911b984c8fa854db598e3b91185a41cd30d59c1f865bc575903e5d0e77374aee.webp",
+    "cap": 24258852.774426766,
+    "price": 0.024505474380118214,
+    "change": 3.106998571394272,
+    "updated": 1797621204383
+  },
+  {
+    "name": "Just a chill guy",
+    "symbol": "CHILLGUY",
+    "mint": "Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump",
+    "icon": "icons/chillguy.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/9057dd173fafb3f912ae303a00eee7d44ff00c30034814d1a964a716171768c5.webp",
+    "cap": 7006479.974076076,
+    "price": 0.007006941490898368,
+    "change": -1.4968121242019332,
+    "updated": 1797621221779
+  },
+  {
+    "name": "Pippin",
+    "symbol": "PIPPIN",
+    "mint": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+    "icon": "icons/pippin.webp",
+    "source": "https://static.datapi.jup.ag/token-icons/f4dec9372a617da7bb49e16cf10777e29d24d9c7c65cb5270f35c7815097e9ab.webp",
+    "cap": 9646811.657228867,
+    "price": 0.009647517459128913,
+    "change": -3.2626282379392952,
+    "updated": 1797621210474
+  }
+]

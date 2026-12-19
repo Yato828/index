@@ -16,7 +16,11 @@ const Composer = (() => {
   const active = () => !$('#builder').hidden
   const sample = () => ({
     name:'Cat Season', ticker:'CATS', thesis:'One index for the next wave of cat memes on Solana',
-    tokens:[{t:'POPCAT',m:2,slot:0},{t:'MEW',m:2,slot:2},{t:'WEN',m:2,slot:3}]
+    tokens:[
+      {t:'POPCAT',m:2,slot:0,mint:'7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr'},
+      {t:'MEW',m:2,slot:2,mint:'MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5'},
+      {t:'WEN',m:2,slot:3,mint:'WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk'}
+    ]
   })
   const empty = () => ({name:'',ticker:'',thesis:'',tokens:[]})
   let draft = sample()
@@ -48,19 +52,19 @@ const Composer = (() => {
   function fitText() {
     if(!active() || !isForm())return
     note.style.height='auto'
-    note.style.height=Math.max(22,note.scrollHeight-parseFloat(getComputedStyle(note).paddingBottom))+'px'
+    note.style.height=(note.scrollHeight+2)+'px'
   }
   function drawPlus({x,y},slot) {
     c.save()
     c.translate(300,310.2)
     c.lineWidth=small.matches?2.6:1.9
-    c.strokeStyle=hover===slot?'#101010':'#adada8'
+    c.strokeStyle=hover===slot?'#1359f5':'#90b4dd'
     c.setLineDash([6,6])
     c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.stroke()
     c.translate(x,y)
-    c.fillStyle='#fcfcfa'
+    c.fillStyle='#fff'
     c.beginPath();c.arc(0,0,small.matches?64:58,0,Math.PI*2);c.fill();c.stroke()
-    c.setLineDash([]);c.strokeStyle=hover===slot?'#101010':'#747470'
+    c.setLineDash([]);c.strokeStyle=hover===slot?'#1359f5':'#5579a5'
     const l=hover===slot?15:11.5
     c.beginPath();c.moveTo(-l,0);c.lineTo(l,0);c.moveTo(0,-l);c.lineTo(0,l);c.stroke()
     c.restore()
@@ -78,9 +82,9 @@ const Composer = (() => {
     }
     if(!n) {
       c.beginPath();c.arc(300,310.2,93,0,2*Math.PI)
-      c.fillStyle='#101010';c.fill()
+      c.fillStyle='#1359f5';c.fill()
       c.fillStyle='white';c.textAlign='center';c.textBaseline='middle'
-      c.font='500 26px Helvetica,Arial,sans-serif';c.fillText(cap,300,310.2,147)
+      c.font='700 26px "DM Sans",Arial,sans-serif';c.fillText(cap,300,310.2,147)
       return
     }
     const points=isForm()?list.map(v=>all[v.slot]):IndexMotion.layout(n)
@@ -290,7 +294,8 @@ const Composer = (() => {
     if(playing)finished()
     const issue=hash==='#/launch',docs=hash==='#/docs'
     $('#docs').hidden=!docs
-    $('nav a').setAttribute('aria-current',docs?'page':'false')
+    $('nav a[href="#/docs"]').setAttribute('aria-current',docs?'page':'false')
+    $('nav a[href="#/build"]').setAttribute('aria-current',launch?'page':'false')
     $('#launch').hidden=!issue
     $$('[data-launch]').forEach(el=>el.setAttribute('aria-current',issue?'page':'false'))
     $('#journey').hidden=launch||issue||docs

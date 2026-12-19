@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#7344fc">
+<meta name="theme-color" content="#92c7ff">
 <title>MEMAQ — The Memecoin Index</title>
-<meta name="description" content="Explore the MEMAQ index, preview a pair with $MEMAQ, or launch a coin on pump.fun.">
+<meta name="description" content="Explore Solana memecoins, preview a pair with $MEMAQ or launch a coin on pump.fun.">
 <meta property="og:title" content="MEMAQ — The Memecoin Index">
-<meta property="og:image" content="https://yato828.github.io/index/avatar.png">
-<link rel="icon" type="image/png" href="avatar.png">
-<link rel="preload" as="font" href="fonts/archivo-black.woff2" type="font/woff2" crossorigin>
+<meta property="og:image" content="https://yato828.github.io/index/avatar.png?v=3">
+<link rel="icon" type="image/png" href="avatar.png?v=3">
+<link rel="preload" as="image" href="wordmark.svg">
+<link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css">
+<link rel="stylesheet" href="memaq.css?v=sky">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
@@ -30,7 +31,7 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 </svg>
 <header>
   <div class="wrap top">
-    <a class="brand" href="./" aria-label="MEMAQ home"><img src="avatar.png" width="44" height="44" alt=""><span>MEMAQ</span></a>
+    <a class="brand" href="./" aria-label="MEMAQ home"><img src="symbol.svg" width="40" height="30" alt=""><span>MEMAQ</span></a>
     <nav id="nav" aria-label="Main navigation">
       <a href="#index" class="active">Index</a>
       <a href="launchpad.html#/launch">Launchpad</a>
@@ -44,35 +45,36 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   </div>
 </header>
 <main>
-  <section class="hero">
-    <div class="burst"></div>
-    <div class="wrap banner">
+  <section class="hero" aria-label="MEMAQ">
+    <div class="clouds far"></div><div class="clouds near"></div>
+    <div class="skybox">
+      <div id="coinscape" aria-label="Explore Solana coins"></div>
       <div class="pitch">
-        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#42ffbc" d="M4 1h20l-4 4H0z"/><path fill="#43d9fe" d="M0 8h20l4 4H4z"/><path fill="#c488ff" d="M4 15h20l-4 4H0z"/></svg> Built on Solana</div>
-        <h1><span>MEMAQ</span> The Memecoin Index</h1>
+        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Built on Solana</div>
+        <h1><button id="replay-coins" aria-label="MEMAQ · Replay coin animation"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></button><span>The Memecoin Index</span></h1>
         <p>Pair your coin with <b>$MEMAQ</b> to join the index.</p>
         <div class="actions">
-          <button class="btn yellow" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
-          <a href="launchpad.html#/launch" class="btn"><svg><use href="#rocket"/></svg>Launch a coin</a>
+          <button class="btn primary" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
+          <a href="launchpad.html#/launch" class="btn">Launch a coin <svg><use href="#out"/></svg></a>
         </div>
       </div>
-      <img class="mascot" src="mascot.webp" width="1536" height="1024" fetchpriority="high" alt="MEMAQ, a grinning bar chart surfing a green arrow with three meme coins">
     </div>
+    <button id="sky-control" class="motion-control" aria-label="Pause motion" aria-pressed="false"></button>
   </section>
   <aside class="tape" aria-label="24-hour price changes in the sample index"><button id="pause" aria-label="Pause ticker" aria-pressed="false"><span id="tape-date"></span></button><div id="ticker"></div></aside>
   <section id="index" class="wrap board">
     <div class="toolbar">
       <div class="board-title">
-        <h2>Index Board</h2>
-        <button class="tag" id="about" aria-haspopup="dialog" title="About the preview">Preview <span>?</span></button>
+        <h2>Index explorer</h2>
+        <button class="tag" id="about" aria-haspopup="dialog" title="About the preview">Preview <span>i</span></button>
       </div>
       <div class="controls">
-        <label class="finder"><svg><use href="#search"/></svg><input type="search" id="query" aria-label="Search coins" placeholder="Search coins..." autocomplete="off"></label>
+        <label class="finder"><svg><use href="#search"/></svg><input type="search" id="query" aria-label="Search coins" placeholder="Search coins or mint" autocomplete="off"></label>
         <button class="filter" id="filter" aria-label="Filter and sort" aria-expanded="false" aria-controls="settings"><svg><use href="#sliders"/></svg></button>
         <div id="settings" hidden>
-          <label>Show<select id="scope"><option value="index">Index preview</option><option value="all">All migrated coins</option></select></label>
-          <label>Sort by<select id="order"><option value="cap">Market cap</option><option value="change">24h change</option><option value="price">Price</option><option value="date">Latest migrations</option></select></label>
-          <button id="apply" class="btn yellow">Apply</button>
+          <label>Show<select id="scope"><option value="index">Index preview</option><option value="all">Migration catalog</option></select></label>
+          <label>Sort by<select id="order"><option value="cap">Market cap</option><option value="change">24h change</option><option value="price">Price</option><option value="date">Latest migrations (catalog)</option></select></label>
+          <button id="apply" class="btn primary">Apply</button>
         </div>
       </div>
     </div>
@@ -92,10 +94,10 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <section id="flywheel">
     <div class="wrap wheel-layout">
       <div class="story">
-        <h2>The MEMAQ flywheel</h2>
-        <p>In 1971, <a href="https://www.nasdaq.com/articles/nasdaq%3A-50-years-of-market-innovation-2021-02-11" target="_blank" rel="noopener">Nasdaq</a> put over-the-counter stock quotes on one screen. Imagine that screen full of dogs, cats and frogs.</p>
-        <p>Our plan is to bring Solana memecoins onto one board. Each coin would trade against <b>$MEMAQ</b> in its own liquidity pool.</p>
-        <button class="btn yellow" data-pair>Preview a pair <svg><use href="#link"/></svg></button>
+        <div class="cycle" aria-hidden="true"><img src="symbol.svg" alt=""><img src="icons/pnut.webp" alt=""><img src="icons/moodeng.webp" alt=""><img src="icons/pippin.webp" alt=""></div><h2>The MEMAQ flywheel</h2>
+        <p>In 1971, <a href="https://www.nasdaq.com/articles/nasdaq%3A-50-years-of-market-innovation-2021-02-11" target="_blank" rel="noopener">Nasdaq</a> brought over-the-counter stock quotes onto one screen. What if the next generation of tickers were dogs, cats and frogs?</p>
+        <p>The idea behind MEMAQ is that every coin in the index would trade against <b>$MEMAQ</b> in its own liquidity pool.</p>
+        <button class="btn primary" data-pair>Preview a pair <svg><use href="#link"/></svg></button>
       </div>
       <div class="steps">
         <details open><summary>Pair an existing coin</summary><p>A verified pool with your coin on one side and $MEMAQ on the other would be your ticket into the index. For now you can preview the pair and copy its details.</p></details>
@@ -106,15 +108,15 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   </section>
 </main>
 <footer class="wrap">
-  <a class="brand" href="./"><img src="avatar.png" width="40" height="40" alt=""><span>MEMAQ</span></a>
+  <a class="brand" href="./"><img src="symbol.svg" width="40" height="30" alt=""><span>MEMAQ</span></a>
   <div class="project-links"><button class="contract" disabled>$MEMAQ · <span>Mint pending</span></button><a class="x-link" target="_blank" rel="noopener noreferrer">X ↗</a></div>
-  <a href="avatar.png" download="MEMAQ.png">Download avatar</a>
+  <a href="avatar.png?v=3" download="MEMAQ.png">Download avatar</a>
   <a href="launchpad.html#/build">Build an index</a>
   <a href="launchpad.html#/docs">Docs</a>
 </footer>
 <dialog id="info" aria-labelledby="title-preview">
   <div class="row"><h2 id="title-preview">Index preview</h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
-  <p>These ten sample coins show how the board works. None are listed through a verified $MEMAQ pair yet.</p>
+  <p>These ten sample coins from Jupiter show how the board works. None are listed through a verified $MEMAQ pair yet.</p>
   <p>Each weight is the coin’s market cap divided by the total market cap of the ten coins. The ticker shows their 24-hour price changes at the time of the snapshot.</p>
   <p>Search the broader catalog to preview other pairs. Check the mint before using a coin, as tickers can repeat.</p>
   <a href="launchpad.html#/docs">Read the docs ↗</a>
@@ -127,7 +129,8 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 <script src="project.js?v=memaq"></script>
 <script src="wallet.js"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="memaq-pair.js"></script>
-<script src="memaq.js?v=2"></script>
+<script src="memaq-pair.js?v=sky"></script>
+<script src="memaq.js?v=sky"></script>
+<script type="module" src="sky.js"></script>
 </body>
 </html>

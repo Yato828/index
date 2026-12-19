@@ -1,16 +1,9 @@
 'use strict'
-const basket = [
-  "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
-  "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
-  "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
-  "Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump",
-  "BcHEaaTCvycPwwsJ9yQTXdHP9X2gCLkznDbZ8VySpump",
-  "CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump",
-  "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
-  "2czA996zn3KGDrdfjvFnm7WzSv212gGSp8M5ptsRTxFH",
-  "9PR7nCP9DpcUotnDPVLUBUZKu5WAYkwrCUx9wDnSpump",
-  "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump"
-]
+const basket = new Map()
+window.featured=fetch('tokens/coins.json').then(r=>r.json()).then(coins=>{
+  for(const c of coins)basket.set(c.mint,c)
+  return coins
+}).catch(()=>[])
 const $=s=>document.querySelector(s)
 const make=(tag,cls,text)=>{
   const node=document.createElement(tag)
@@ -24,7 +17,7 @@ const glyph=id=>{
   node.innerHTML='<use href="#'+id+'"/>'
   return node
 }
-const launchPair=c=>window.openMemaqPair(c&&basket.includes(c.mint)?{...c,icon:'icons/'+symbol(c).toLowerCase()+'.webp'}:c)
+const launchPair=c=>window.openMemaqPair(basket.get(c?.mint)||c)
 document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>launchPair())
 const menu=$('#menu-button'),nav=$('#nav'),panel=$('#settings'),filters=$('#filter')
 function toggle(el,button,show){
@@ -65,7 +58,7 @@ function picture(c){
   const img=make('img')
   img.alt=''
   img.onerror=()=>img.remove()
-  img.src=basket.includes(c.mint)?'icons/'+symbol(c).toLowerCase()+'.webp':c.icon
+  img.src=basket.get(c.mint)?.icon||c.icon
   return img
 }
 function tape(coins){
@@ -86,7 +79,7 @@ function tape(coins){
       b.tabIndex=-1
       b.onclick=()=>launchPair(c)
       b.append(picture(c),symbol(c),pct(c.change))
-      line.append(b,glyph('star'))
+      line.append(b)
     }
     wrap.append(line)
   }
@@ -103,7 +96,7 @@ function addRow(c,rank,catalog){
   }
   cell(String(rank))
   const coin=make('button','coin'),icon=make('span','icon',symbol(c)[0]),label=make('span')
-  if(c.icon?.startsWith('https://static.datapi.jup.ag/'))icon.append(picture(c))
+  if(basket.has(c.mint)||c.icon?.startsWith('https://static.datapi.jup.ag/'))icon.append(picture(c))
   label.append(make('strong','',symbol(c)),make('small','',c.name))
   coin.append(icon,label)
   coin.title=c.mint
@@ -122,7 +115,7 @@ function addRow(c,rank,catalog){
   }else weight.textContent=c.date?formatDate(c.date):'—'
   const btn=make('button','pair')
   btn.setAttribute('aria-label','Preview pair for '+symbol(c))
-  btn.append(glyph('link'))
+  btn.append(glyph('link'),make('span','','Pair'))
   btn.onclick=()=>launchPair(c)
   cell(btn)
   rows.append(row)
@@ -164,12 +157,14 @@ query.oninput=()=>{offset=0;render()}
 $('#apply').onclick=()=>{
   all=$('#scope').value==='all'
   sort=$('#order').value
+  if(sort==='date')all=true
   offset=0;direction=-1
   toggle(panel,filters,false)
   render()
 }
 $('#switch').onclick=()=>{
   all=!showingCatalog
+  if(!all&&sort==='date')sort='cap'
   query.value='';offset=0;render()
   $('#index').scrollIntoView()
 }
@@ -181,8 +176,8 @@ document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{
   offset=0
   render()
 })
-Market.snapshot.then(({items})=>{
-  sample=basket.map(mint=>items?.find(c=>c.mint===mint)).filter(Boolean)
+window.featured.then(coins=>{
+  sample=coins
   total=sample.reduce((n,c)=>n+c.cap,0)
   tape(sample)
   render()

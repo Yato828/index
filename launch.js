@@ -10,6 +10,24 @@
   const query=$('#asset-query')
   const addressLabel=m=>m.slice(0,6)+'…'+m.slice(-6)
   const catMints=['7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr','MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5','WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk']
+  const examples=[
+    {symbol:'PNUT',mint:'2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump'},
+    {symbol:'MOODENG',mint:'ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY'},
+    {symbol:'CHILLGUY',mint:'Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump'},
+    {symbol:'PIPPIN',mint:'Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump'},
+    {symbol:'BONK',mint:'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'}
+  ]
+  const list=fetch('tokens/coins.json').then(r=>r.ok?r.json():[]).catch(()=>[])
+  const icons=new Map(examples.map(v=>[v.mint,(v.symbol==='BONK'?'tokens/':'icons/')+v.symbol.toLowerCase()+'.webp']))
+  list.then(rows=>rows.forEach(v=>{
+    if(/^(icons|tokens)\/[a-z0-9-]+\.webp$/.test(v.icon))icons.set(v.mint,v.icon)
+  }))
+  const pause=$('#orbit-toggle')
+  pause.onclick=()=>{
+    const paused=$('.map').classList.toggle('paused')
+    pause.setAttribute('aria-pressed',String(paused))
+    pause.setAttribute('aria-label',paused?'Resume orbit':'Pause orbit')
+  }
   function metadata(){
     const name=value('name'),symbol=value('symbol')
     if(!name||!symbol||bytes(name)>32||bytes(symbol)>13)throw Error('Enter a name up to 32 bytes and a ticker up to 13 bytes.')
@@ -32,7 +50,7 @@
     const photo=$('#center-token img')
     photo.hidden=!!ticker&&!art
     photo.classList.toggle('photo',!!art)
-    if(photo.getAttribute('src')!==(art||'avatar.png'))photo.src=art||'avatar.png'
+    if(photo.getAttribute('src')!==(art||'avatar.png?v=3'))photo.src=art||'avatar.png?v=3'
     $('#center-token strong').textContent=art||!ticker?'':'$'+ticker
   }
   function artwork(){
@@ -58,32 +76,44 @@
     if(!busy&&!prepared)result.textContent=''
   }
   function icon(container,v){
-    if(!v.icon?.startsWith('https://static.datapi.jup.ag/'))return
+    const local=icons.get(v.mint)
+    if(!local&&!v.icon?.startsWith('https://static.datapi.jup.ag/'))return
     const img=new Image()
     img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove()
-    img.src=v.icon;container.prepend(img)
+    img.src=local||v.icon;container.prepend(img)
   }
   function orbit(){
     const group=$('#satellite-tokens'),lines=$('#spokes')
+    const example=phase===0&&!members.length
+    $('.map').classList.toggle('example',example)
+    $('#preview-caption').textContent=example?'Sample coins':members.length+' of 5 selected'
+    pause.hidden=!example
     group.replaceChildren();lines.replaceChildren()
     for(let i=0;i<5;i++){
       const angle=i*Math.PI*2/5-Math.PI/2,x=195*Math.cos(angle),y=195*Math.sin(angle)
-      const v=members[i],moon=document.createElement('button')
-      moon.type='button'
-      moon.setAttribute('aria-label',v?'View '+v.symbol+' in the index':'Choose index tokens')
-      moon.onclick=()=>{
-        if(!phase&&(!value('name')||!value('symbol'))){
-          field(value('name')?'symbol':'name').focus()
-          return
+      const v=example?examples[i]:members[i],moon=document.createElement(example?'span':'button')
+      if(example){
+        moon.setAttribute('role','img')
+        moon.setAttribute('aria-label',v.symbol)
+      }else{
+        moon.type='button'
+        moon.setAttribute('aria-label',v?'Find '+v.symbol+' in the token list':'Choose index tokens')
+        moon.onclick=()=>{
+          if(phase!==1)go(1)
+          if(phase!==1)return
+          query.value=v?.mint||''
+          clearTimeout(timer)
+          search()
+          query.focus()
         }
-        if(phase!==1)go(1)
-        if(phase===1)query.focus()
       }
       moon.className='moon'
-      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;animation-delay:'+i*45+'ms'
+      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;--delay:'+i*60+'ms'
       if(v){
-        const line=document.createElementNS('http://www.w3.org/2000/svg','line')
-        line.setAttribute('x2',x);line.setAttribute('y2',y);lines.append(line)
+        if(!example){
+          const line=document.createElementNS('http://www.w3.org/2000/svg','line')
+          line.setAttribute('x2',x);line.setAttribute('y2',y);lines.append(line)
+        }
         moon.classList.add('filled')
         moon.title=v.symbol+' · '+v.mint
         const text=document.createElement('span')
@@ -138,9 +168,27 @@
     const req=++revision
     $('#asset-options').textContent='Searching…'
     try{
+      const rows=await list
+      if(req!==revision)return
+      const input=query.value.trim().replace(/^\$/,'')
+      const term=input.toLowerCase()
+      const exact=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(input)
+      const matches=rows.filter(c=>exact?c.mint===input:
+        !term||[c.symbol,c.name,c.mint].some(t=>t.toLowerCase().includes(term)))
+      if(matches.length){
+        options=matches
+        suggestions=rows.filter(v=>catMints.includes(v.mint))
+        $('#cats').hidden=suggestions.length!==3
+        showChoices()
+      }
       const data=await Market.request('assets?'+new URLSearchParams({q:query.value}))
       if(req!==revision)return
-      options=data.items
+      const merged=new Map(matches.map(c=>[c.mint,c]))
+      for(const item of data.items){
+        const last=merged.get(item.mint)
+        if(!last||item.updated>last.updated)merged.set(item.mint,item)
+      }
+      options=[...merged.values()]
       if(!query.value)suggestions=options.filter(v=>catMints.includes(v.mint))
       $('#cats').hidden=suggestions.length!==3
       showChoices()
@@ -168,6 +216,7 @@
       return
     }
     phase=n
+    orbit()
     $$('.phase').forEach((el,i)=>el.hidden=i!==n)
     $$('[data-phase]').forEach((el,i)=>{
       el.disabled=i>n
@@ -204,7 +253,7 @@
   window.LaunchProject={open}
   $$('[data-launch]').forEach(b=>b.onclick=()=>open())
   $('#cats').hidden=true
-  orbit();go(0)
+  go(0)
   const ready=Market.find().then(data=>storage(data.upload)).catch(()=>storage(false))
   submit.disabled=true
   ready.finally(()=>submit.disabled=false)

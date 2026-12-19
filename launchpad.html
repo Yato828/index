@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Launchpad · MEMAQ</title>
 <meta name="description" content="Create a Solana token on pump.fun and build a personal watchlist with MEMAQ.">
-<link rel="icon" type="image/png" href="avatar.png">
+<link rel="icon" type="image/png" href="avatar.png?v=3">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css?v=183acab882">
 <link rel="stylesheet" href="build.css?v=8155644429">
 <link rel="stylesheet" href="launch.css?v=b3c104bd69">
-<link rel="stylesheet" href="launch-brand.css">
+<link rel="stylesheet" href="launch-brand.css?v=3">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -24,11 +24,12 @@
 </defs></svg>
 
 <header>
-  <a href="./" class="brand" aria-label="MEMAQ home"><img src="avatar.png" alt="" width="44" height="44"><span>MEMAQ</span></a>
+  <a href="./" class="brand" aria-label="MEMAQ home"><img src="symbol.svg" alt="" width="40" height="30"><span>MEMAQ</span></a>
   <nav aria-label="Launchpad">
-    <a href="#/docs">Docs</a>
+    <button data-launch>Launchpad</button>
+    <a href="#/build">Build an index</a>
     <button data-open="saved">My indices</button>
-    <button data-launch>Launch</button>
+    <a href="#/docs">Docs</a>
   </nav>
   <button class="primary" id="wallet-button" aria-haspopup="dialog" aria-controls="wallet-dialog">Connect Wallet</button>
 </header>
@@ -121,10 +122,17 @@
         <circle r="195" class="guide"/><circle r="144" class="guide"/>
         <g id="spokes"></g>
       </svg>
-      <div id="center-token"><img src="avatar.png" alt=""><strong></strong></div>
+      <div id="center-token"><img src="avatar.png?v=3" alt=""><strong></strong></div>
       <div id="satellite-tokens"></div>
     </div>
-    <div class="project-label"><strong id="project-name">Your token</strong><span id="project-symbol">$TICKER</span></div>
+    <div>
+      <div class="project-label"><strong id="project-name">Your token</strong><span id="project-symbol">$TICKER</span></div>
+      <div class="preview-note"><span id="preview-caption">Sample coins</span>
+        <button type="button" id="orbit-toggle" aria-pressed="false" aria-label="Pause orbit">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="play" d="M5 3v10l8-5z"/></svg>
+        </button>
+      </div>
+    </div>
   </aside>
 </main>
 <main id="builder" hidden>
@@ -179,7 +187,7 @@
 </dialog>
 
 <script src="wallet.js?v=64dad36690"></script>
-<script src="motion.js?v=a2000c8ae5"></script>
+<script src="motion.js?v=3"></script>
 <script src="app.js?v=aa7c241278"></script>
 <script>
   // Direct visits open the launchpad. A saved index is only available in its original browser.
@@ -194,9 +202,9 @@
   window.addEventListener('hashchange',checkRoute)
   $('.brand').onclick=null
 </script>
-<script src="build.js?v=00666ffa10"></script>
+<script src="build.js?v=3"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=memaq-1"></script>
+<script src="launch.js?v=3"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

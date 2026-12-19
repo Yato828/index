@@ -1,6 +1,6 @@
 /* Coordinates are in a 600 × 600 design space. The HTML buttons sit over the same points. */
 const IndexMotion = (() => {
-  const ink = '#101010', paper = '#fcfcfa'
+  const ink = '#1359f5', paper = '#fff', text = '#08162d'
   const TAU = Math.PI * 2, step = 920, hit = .60
   const clamp = x => Math.max(0, Math.min(x, 1))
   const smooth = x => (x = clamp(x), x * x * (3 - 2 * x))
@@ -57,7 +57,7 @@ const IndexMotion = (() => {
     const change = smooth((after+64)/260)
     const kick = Math.sin(Math.PI * clamp((after+17)/260))
     const R = mix(mix(radius(totals[i]),radius(totals[i+1]),change) + kick*5,93,settle)
-    const color = l => 'rgb('+l+','+l+','+l+')'
+    const color = l => 'rgba(89,146,220,'+(.74-l/350)+')'
     function disc(x,y,r,fill,stroke,weight=2) {
       c.beginPath()
       c.arc(x,y,r,0,TAU)
@@ -66,7 +66,7 @@ const IndexMotion = (() => {
     }
     function type(str,x,y,size,fill,weight=500,width=400) {
       c.fillStyle=fill
-      c.font=weight+' '+size+'px "Helvetica Neue", Helvetica, Arial, sans-serif'
+      c.font=weight+' '+size+'px "DM Sans", Arial, sans-serif'
       c.textAlign='center'
       c.textBaseline='middle'
       if ('letterSpacing' in c) c.letterSpacing=(-size*.024)+'px'
@@ -93,9 +93,9 @@ const IndexMotion = (() => {
       if (pointer) disc(x,y,outer+7,null,ink,1.4)
       c.save()
       c.globalAlpha=opacity
-      type(pointer?hoverText:ticker,x,y-(small?17:18),small?17:14,'#545452',500,outer*1.72)
+      type(pointer?hoverText:ticker,x,y-(small?17:18),small?17:14,'#476183',600,outer*1.72)
       c.globalAlpha=opacity*(1-lift)
-      type(mult,x,y+(small?16:12),small?37:33,ink,500,outer*1.67)
+      type(mult,x,y+(small?16:12),small?37:33,text,650,outer*1.67)
       c.restore()
       if(p>=0 && p<.92) {
         const wind = Math.sin(Math.PI*clamp(p/.23))
@@ -132,14 +132,14 @@ const IndexMotion = (() => {
       c.globalAlpha=1
     }
     disc(0,0,R,ink)
-    type(caption,0,-.31*R,small?21:17,'#d8d8d8',400,R*1.39)
+    type(caption,0,-.31*R,small?21:17,'#e9f6ff',600,R*1.39)
     c.beginPath();c.rect(-R*.9,-.156*R,R*1.8,.69*R);c.clip()
     const roll=smooth((after+76)/216)
     const dir=totals[i+1]<totals[i]?-1:1
     function number(v,dy) {
       const txt=label(v)
       const size=Math.min(.66,2.78/txt.length)*R
-      type(txt,0,.21*R+dy,size,'#fff',500,R*1.58)
+      type(txt,0,.21*R+dy,size,'#fff',700,R*1.58)
     }
     if(roll<1) {
       c.globalAlpha=1-smooth(roll)
