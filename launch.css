@@ -41,10 +41,7 @@ nav [data-launch]:is(:hover,[aria-current=page]):after{transform:scaleX(1)}
 .map>svg,#center-token,#satellite-tokens,.moon{position:absolute}
 .map>svg,#satellite-tokens{inset:0;width:100%;height:100%}
 .map>svg{fill:none;stroke:var(--ink);stroke-width:1.6}
-.map .guide{stroke:#c9c9c3;stroke-width:1;stroke-dasharray:2 7;transform-origin:center;animation:spin 80s linear infinite}
-.map .guide+.guide{animation-direction:reverse;animation-duration:65s}
-#spokes line{stroke-dasharray:195;animation:extend .55s ease-out}
-@keyframes extend{from{stroke-dashoffset:195}}
+.map .guide{transform-origin:center}
 #center-token,.moon{display:grid;place-items:center;border-radius:50%;aspect-ratio:1}
 #center-token{inset:31%;background:var(--ink);color:white;overflow:hidden;box-shadow:0 0 0 6px var(--paper),0 0 0 7px var(--ink);font-size:clamp(18px,2.4vw,46px);letter-spacing:-.045em}
 #center-token img{position:absolute;width:48%;filter:invert(1)}
@@ -59,7 +56,7 @@ nav [data-launch]:is(:hover,[aria-current=page]):after{transform:scaleX(1)}
 .project-label{justify-content:center;gap:.6em;margin-top:1.4em;font-size:clamp(18px,1.55vw,32px);letter-spacing:-.04em;overflow-wrap:anywhere}
 .project-label span,.asset-option small,.detail-entry>span{color:var(--gray)}
 #members{flex-wrap:wrap;gap:8px;margin:16px 0}
-#members button{font-size:.88em;overflow-wrap:anywhere;max-width:100%;border-radius:30px;padding:9px 15px;background:#101010;color:white;animation:appear .23s}
+#members button{font-size:.88em;overflow-wrap:anywhere;max-width:100%;border-radius:30px;padding:9px 15px}
 #asset-options{max-height:300px;overflow:auto;scrollbar-width:thin;min-height:6em;margin-top:6px}
 .asset-option{width:100%;justify-content:start;text-align:left;min-height:60px;border-bottom:1px solid var(--line);padding:6px;gap:12px}
 .asset-option:hover{background:#f0f0ec}

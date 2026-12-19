@@ -8,15 +8,14 @@
 <link rel="icon" type="image/png" href="avatar.png?v=3">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css?v=183acab882">
-<link rel="stylesheet" href="build.css?v=8155644429">
-<link rel="stylesheet" href="launch.css?v=b3c104bd69">
-<link rel="stylesheet" href="launch-brand.css?v=3">
+<link rel="stylesheet" href="build.css?v=4">
+<link rel="stylesheet" href="launch.css?v=4">
+<link rel="stylesheet" href="launch-brand.css?v=4">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol viewBox="0 0 24 24" id="plus"><path d="M12 3v18M3 12h18"/></symbol>
 <symbol viewBox="0 0 24 24" id="cross"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-<symbol viewBox="0 0 24 24" id="replay"><path d="M3 9a9.1 9.1 0 1 1 .7 8M3 3v6h6"/></symbol>
 <symbol viewBox="0 0 24 24" id="controls"><path d="M2 7h11m5 0h4M2 17h4m5 0h11"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
 <symbol viewBox="0 0 24 24" id="check"><path d="M3 12l6 6 12-12"/></symbol>
 <symbol viewBox="0 0 24 24" id="info"><circle cx="12" cy="12" r="9.5"/><path d="M12 16v-5m0-3.4v.15" stroke-width="2"/></symbol>
@@ -34,8 +33,6 @@
   <button class="primary" id="wallet-button" aria-haspopup="dialog" aria-controls="wallet-dialog">Connect Wallet</button>
 </header>
 <div class="page">
-<!-- The shared saved-index code also initializes a calculator. Keep its drawing surface offscreen. -->
-<div hidden><div id="home" hidden><span id="count"></span><div id="diagram"><canvas id="motion"></canvas><button id="hub"></button></div></div><div id="journey" hidden></div></div>
 <main id="docs" hidden>
   <aside>
     <h1>Docs</h1>
@@ -120,7 +117,6 @@
     <div class="map">
       <svg viewBox="-250 -250 500 500" aria-hidden="true">
         <circle r="195" class="guide"/><circle r="144" class="guide"/>
-        <g id="spokes"></g>
       </svg>
       <div id="center-token"><img src="avatar.png?v=3" alt=""><strong></strong></div>
       <div id="satellite-tokens"></div>
@@ -128,9 +124,6 @@
     <div>
       <div class="project-label"><strong id="project-name">Your token</strong><span id="project-symbol">$TICKER</span></div>
       <div class="preview-note"><span id="preview-caption">Sample coins</span>
-        <button type="button" id="orbit-toggle" aria-pressed="false" aria-label="Pause orbit">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="play" d="M5 3v10l8-5z"/></svg>
-        </button>
       </div>
     </div>
   </aside>
@@ -138,7 +131,7 @@
 <main id="builder" hidden>
   <section class="build-copy" aria-labelledby="build-title">
     <form id="draft">
-      <h1 id="build-title">Build an index</h1><p class="intro">Test a personal scenario in this browser. No wallet required.</p>
+      <h1 id="build-title">Build an index</h1><p class="intro">Pick up to five coins and see how their multipliers combine.</p>
       <div class="id-fields">
         <label>Index name<input id="index-name" required maxlength="32" placeholder="Name your index" autocomplete="off"></label>
         <label>Ticker<span class="ticker-input"><span>$</span><input aria-label="Ticker without dollar sign" id="index-ticker" required maxlength="8" placeholder="TICKER" autocomplete="off" spellcheck="false"></span></label>
@@ -158,8 +151,6 @@
   </section>
   <section class="diagram-col" aria-label="Preview your index">
     <div id="build-stage">
-      <canvas id="build-canvas" width="900" height="900" aria-hidden="true"></canvas>
-      <button type="button" id="index-core" aria-label="Run calculation"></button>
     </div>
     <div id="mode" role="group" aria-label="Preview mode">
       <button id="baseline" aria-pressed="false">At launch</button>
@@ -170,7 +161,6 @@
   </section>
 </main>
 <footer id="build-footer" hidden>
-  <button id="preview-motion" class="quiet"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#replay"/></svg> Run calculation</button>
   <div id="calculation"></div>
   <button id="preview-edit" class="quiet"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><use href="#controls"/></svg> Edit multipliers</button>
 </footer>
@@ -187,8 +177,7 @@
 </dialog>
 
 <script src="wallet.js?v=64dad36690"></script>
-<script src="motion.js?v=3"></script>
-<script src="app.js?v=aa7c241278"></script>
+<script src="app.js?v=4"></script>
 <script>
   // Direct visits open the launchpad. A saved index is only available in its original browser.
   function checkRoute(){
@@ -200,11 +189,10 @@
   }
   checkRoute()
   window.addEventListener('hashchange',checkRoute)
-  $('.brand').onclick=null
 </script>
-<script src="build.js?v=3"></script>
+<script src="build.js?v=4"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=3"></script>
+<script src="launch.js?v=4"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

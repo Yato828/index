@@ -65,11 +65,6 @@ function tape(coins){
   const wrap=$('#ticker')
   if(!coins.length){wrap.parentElement.hidden=true;return}
   $('#tape-date').textContent=formatDate(coins[0].updated)
-  $('#pause').onclick=()=>{
-    const paused=wrap.classList.toggle('paused')
-    $('#pause').setAttribute('aria-pressed',paused)
-    $('#pause').setAttribute('aria-label',paused?'Play ticker':'Pause ticker')
-  }
   for(const copy of [false,true]){
     const line=make('div','strip')
     if(copy)line.setAttribute('aria-hidden',true)
@@ -85,9 +80,48 @@ function tape(coins){
   }
 }
 const query=$('#query'),rows=$('#list'),empty=$('#empty'),count=12
+const lessMotion=matchMedia('(prefers-reduced-motion:reduce)')
+const easing='cubic-bezier(.2,.8,.25,1)'
+const reveal=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue
+    reveal.unobserve(target)
+    if(!lessMotion.matches){
+      target.classList.add('motion-in')
+      if(target.matches('tr')){
+        target.style.animationDelay=Math.min(5,target.rowIndex-1)*48+'ms'
+        const bar=target.querySelector('.bar i')
+        bar?.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:850,delay:100,easing,fill:'backwards'})
+      }
+      target.addEventListener('animationend',function done(e){
+        if(e.target!==target)return
+        target.classList.remove('motion-in')
+        target.removeEventListener('animationend',done)
+      })
+    }
+  }
+},{rootMargin:'0px 0px 40px'})
+for(const element of document.querySelectorAll('.toolbar,.story,.steps details,footer .brand'))reveal.observe(element)
+const steps=[...document.querySelectorAll('.steps details')]
+steps.forEach((item,i)=>{
+  item.ontoggle=()=>{
+    if(!item.open)return
+    $('#flywheel').dataset.step=i+1
+    if(lessMotion.matches)return
+    const mark=$('.pool-mark')
+    const coins=document.querySelectorAll('.pool img')
+    coins.forEach((img,j)=>img.animate([
+      {transform:'none'},
+      {transform:'translateY(-10px) rotate(-15deg)',offset:.42},
+      {transform:'none'}
+    ],{duration:550,delay:j*80,easing}))
+    mark.animate([{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:650,delay:220,easing})
+  }
+})
 let sample=[],total=0,offset=0,showingCatalog=false,all=false,sort='cap',direction=-1,revision=0
 function addRow(c,rank,catalog){
   const row=make('tr')
+  row.dataset.mint=c.mint
   const cell=(x,cls)=>{
     const td=make('td',cls)
     td.append(x)
@@ -136,6 +170,12 @@ async function render(){
   }else{
     coins.sort((a,b)=>direction*(sort==='date'?Date.parse(a.date)-Date.parse(b.date):a[sort]-b[sort]))
   }
+  const previous=new Map()
+  for(const row of rows.children){
+    reveal.unobserve(row)
+    if(!lessMotion.matches&&showingCatalog===searchAll)
+      previous.set(row.dataset.mint,row.getBoundingClientRect().top)
+  }
   showingCatalog=searchAll
   rows.replaceChildren()
   document.querySelectorAll('[data-sort]').forEach(b=>{
@@ -152,6 +192,14 @@ async function render(){
   empty.hidden=coins.length>0
   empty.textContent=q?'No coins found. Try a different ticker or mint.':'Catalog unavailable. Reload to try again.'
   coins.forEach((c,i)=>addRow(c,offset+i+1,searchAll))
+  for(const row of rows.children){
+    const top=previous.get(row.dataset.mint)
+    if(top===undefined){reveal.observe(row);continue}
+    const delta=top-row.getBoundingClientRect().top
+    if(Math.abs(delta)<1)continue
+    row.animate([{transform:'translateY('+delta+'px)',opacity:.42},{transform:'none',opacity:1}],
+      {duration:480,easing})
+  }
 }
 query.oninput=()=>{offset=0;render()}
 $('#apply').onclick=()=>{

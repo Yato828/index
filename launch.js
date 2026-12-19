@@ -22,11 +22,30 @@
   list.then(rows=>rows.forEach(v=>{
     if(/^(icons|tokens)\/[a-z0-9-]+\.webp$/.test(v.icon))icons.set(v.mint,v.icon)
   }))
-  const pause=$('#orbit-toggle')
-  pause.onclick=()=>{
-    const paused=$('.map').classList.toggle('paused')
-    pause.setAttribute('aria-pressed',String(paused))
-    pause.setAttribute('aria-label',paused?'Resume orbit':'Pause orbit')
+  const map=$('.map')
+  // The short arc and the bright leading dot orbit at different speeds from the coins.
+  const paths=map.querySelector('svg')
+  for(const [r,period,offset] of [[144,16,70],[240,26,-150]]){
+    const ring=document.createElementNS(paths.namespaceURI,'g')
+    ring.setAttribute('class','trail')
+    ring.style.cssText='--period:'+period+'s;--start:'+offset+'deg'
+    for(let i=0;i<8;i++){
+      const s=document.createElementNS(paths.namespaceURI,'circle')
+      s.setAttribute('r',r)
+      s.setAttribute('pathLength','360')
+      s.setAttribute('stroke-dasharray','4.2 355.8')
+      s.setAttribute('stroke-dashoffset',offset<0?4*i-28:32-4*i)
+      s.setAttribute('opacity',(i+1)/9)
+      ring.append(s)
+    }
+    const glint=document.createElementNS(paths.namespaceURI,'path')
+    glint.setAttribute('d','M0 -9 Q1 -1 9 0 Q1 1 0 9 Q-1 1 -9 0 Q-1 -1 0 -9Z')
+    glint.setAttribute('transform','translate('+r+' 0)')
+    ring.append(glint)
+    paths.append(ring)
+  }
+  const pop=el=>{
+    if(!reduced.matches)el.animate([{scale:'.93'},{scale:'1.06',offset:.55},{scale:'1'}],{duration:440,easing:'ease-out'})
   }
   function metadata(){
     const name=value('name'),symbol=value('symbol')
@@ -45,6 +64,9 @@
   }
   function preview(){
     const ticker=value('symbol')
+    const wasText=!!$('#center-token strong').textContent
+    field('name').closest('label').classList.toggle('complete',!!value('name')&&bytes(value('name'))<=32)
+    field('symbol').closest('label').classList.toggle('complete',/^[A-Z0-9]{1,13}$/.test(ticker))
     $('#project-name').textContent=value('name')||'Your token'
     $('#project-symbol').textContent='$'+(ticker||'TICKER')
     const photo=$('#center-token img')
@@ -52,6 +74,7 @@
     photo.classList.toggle('photo',!!art)
     if(photo.getAttribute('src')!==(art||'avatar.png?v=3'))photo.src=art||'avatar.png?v=3'
     $('#center-token strong').textContent=art||!ticker?'':'$'+ticker
+    if(wasText!==!!$('#center-token strong').textContent)pop($('#center-token'))
   }
   function artwork(){
     if(art)URL.revokeObjectURL(art)
@@ -63,6 +86,7 @@
     else img.removeAttribute('src')
     $('#remove-image').hidden=!file
     published='';preview()
+    if(art)pop($('#center-token'))
   }
   field('image').onchange=artwork
   $('#remove-image').onclick=()=>{field('image').value='';artwork()}
@@ -83,15 +107,19 @@
     img.src=local||v.icon;container.prepend(img)
   }
   function orbit(){
-    const group=$('#satellite-tokens'),lines=$('#spokes')
+    const group=$('#satellite-tokens')
     const example=phase===0&&!members.length
-    $('.map').classList.toggle('example',example)
+    const changedMode=map.classList.contains('example')!==example
+    map.classList.toggle('example',example)
     $('#preview-caption').textContent=example?'Sample coins':members.length+' of 5 selected'
-    pause.hidden=!example
-    group.replaceChildren();lines.replaceChildren()
+    const stagger=changedMode||!group.childElementCount
     for(let i=0;i<5;i++){
       const angle=i*Math.PI*2/5-Math.PI/2,x=195*Math.cos(angle),y=195*Math.sin(angle)
-      const v=example?examples[i]:members[i],moon=document.createElement(example?'span':'button')
+      const v=example?examples[i]:members[i],old=group.children[i]
+      // Keep unchanged slots mounted, so the other four don't flash on selection.
+      if(old&&!changedMode&&old.dataset.mint===(v?.mint||''))continue
+      const moon=document.createElement(example?'span':'button')
+      moon.dataset.mint=v?.mint||''
       if(example){
         moon.setAttribute('role','img')
         moon.setAttribute('aria-label',v.symbol)
@@ -108,24 +136,24 @@
         }
       }
       moon.className='moon'
-      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;--delay:'+i*60+'ms'
+      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;--delay:'+(stagger?i*60:0)+'ms'
       if(v){
-        if(!example){
-          const line=document.createElementNS('http://www.w3.org/2000/svg','line')
-          line.setAttribute('x2',x);line.setAttribute('y2',y);lines.append(line)
-        }
         moon.classList.add('filled')
         moon.title=v.symbol+' · '+v.mint
         const text=document.createElement('span')
         text.textContent=v.symbol.slice(0,8);moon.append(text);icon(moon,v)
       }else moon.textContent='＋'
-      group.append(moon)
+      if(old)old.replaceWith(moon)
+      else group.append(moon)
     }
   }
   const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2})
   const capText=v=>Number.isFinite(v.cap)&&v.cap>0?dollars.format(v.cap):'Cap unavailable'
   function showChoices(){
     const box=$('#asset-options')
+    const active=document.activeElement
+    const focusMint=box.contains(active)?active.title:''
+    const scrollTop=box.scrollTop
     box.replaceChildren()
     for(const v of options){
       const chosen=members.some(o=>o.mint===v.mint)
@@ -142,20 +170,27 @@
         sync()
       }
       box.append(btn)
+      if(v.mint===focusMint)btn.focus({preventScroll:true})
     }
     if(!options.length)box.textContent='No results. Try a mint address.'
+    box.scrollTop=scrollTop
   }
   function renderMembers(){
-    $('#members').replaceChildren()
+    const picked=$('#members')
+    const before=new Set([...picked.children].map(el=>el.dataset.mint))
+    picked.replaceChildren()
     $('#amount').textContent=members.length+' of 5'
     for(const v of members){
       const b=document.createElement('button')
       b.type='button'
+      b.dataset.mint=v.mint
+      if(!before.has(v.mint))b.classList.add('fresh')
       b.title=v.mint+(v.updated?' · Snapshot retrieved '+new Date(v.updated).toLocaleString('en-US'):'')
       b.setAttribute('aria-label','Remove '+v.symbol+', '+capText(v)+', starting multiplier 1×')
       b.textContent='$'+v.symbol+' · '+capText(v)+' · 1×  ✕'
       b.onclick=()=>{members=members.filter(o=>o.mint!==v.mint);sync()}
-      $('#members').append(b)
+      icon(b,v)
+      picked.append(b)
     }
   }
   function sync(){
@@ -215,6 +250,7 @@
       result.scrollIntoView({block:'nearest'})
       return
     }
+    const direction=n-phase
     phase=n
     orbit()
     $$('.phase').forEach((el,i)=>el.hidden=i!==n)
@@ -240,7 +276,11 @@
       }
     }
     else {clearTimeout(timer);revision++}
-    if(!reduced.matches)form.animate([{opacity:0,transform:'translateX(15px)'},{opacity:1,transform:'none'}],{duration:340})
+    if(!reduced.matches&&direction){
+      const next=form.querySelector('.phase:not([hidden])')
+      next.animate([{opacity:.3,transform:'translateX('+direction*22+'px)'},{opacity:1,transform:'none'}],{duration:415,easing:'cubic-bezier(.16,.76,.18,1)'})
+      pop($('#center-token'))
+    }
     if(!$('#launch').hidden)window.scrollTo(0,0)
   }
   $$('[data-phase]').forEach((b,i)=>b.onclick=()=>go(i))

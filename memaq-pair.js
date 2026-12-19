@@ -87,6 +87,7 @@
     get('mint').textContent = coin.mint
     get('verify').href='https://solscan.io/token/'+coin.mint
     copy.textContent = 'Copy pair details'
+    copy.classList.remove('copied')
     manual.hidden = true
     const mint=window.memaqMint
     get('warning').textContent=mint
@@ -97,7 +98,7 @@
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(details)
-        if (revision === current) copy.textContent = 'Pair details copied'
+        if (revision === current) {copy.textContent = 'Pair details copied';copy.classList.add('copied')}
       } catch {
         if (revision !== current) return
         manual.value = details

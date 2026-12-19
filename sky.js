@@ -1,7 +1,7 @@
 // Orthographic view of a cylinder. The cap's projected radius follows cos(yaw),
 // while the exposed edge and the reeding follow sin(yaw).
 const {sin, cos, abs, PI}=Math
-function coinFace(ctx,img,symbol,tilt,bank,light,twist){
+function coinFace(ctx,img,symbol,tilt,bank,light,twist,shine){
   const width=ctx.canvas.width
   ctx.setTransform(1,0,0,1,0,0)
   ctx.clearRect(0,0,width,width)
@@ -75,18 +75,65 @@ function coinFace(ctx,img,symbol,tilt,bank,light,twist){
   ctx.fillStyle=gradient(shift-135,-64,shift+135,55,[[0,'#102a541c'],[.3,'#ffffff02'],[.46,'#ffffff35'],[.6,'#ffffff00'],[1,'#102a5428']])
   ctx.fillRect(-100,-100,200,200)
   ctx.restore()
+  if(shine>0 && r>.45){
+    // A reflection travels along the projected rim, not across the token artwork.
+    const a=-1.95-bank+.34*sin(light*2)
+    ctx.translate(95*cos(a),95*sin(a))
+    ctx.scale(1/r,1)
+    ctx.rotate(-bank)
+    ctx.scale(shine,shine)
+    const glow=ctx.createRadialGradient(0,0,0,0,0,26)
+    glow.addColorStop(0,'white')
+    glow.addColorStop(.3,'#e7faffaa')
+    glow.addColorStop(1,'#d1f4ff00')
+    disc(26,glow)
+    ctx.beginPath()
+    ctx.moveTo(0,-22)
+    for(let i=0;i<4;i++){
+      ctx.quadraticCurveTo(1,-1,22,0)
+      ctx.rotate(PI/2)
+    }
+    ctx.fillStyle='white'
+    ctx.fill()
+  }
 }
 
 const hero=document.querySelector('.hero')
 const stage=document.querySelector('#coinscape')
-const control=document.querySelector('#sky-control')
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const pieces=[]
 const mouse={x:0,y:0,u:0,v:0}
-let time=0,last=0,visible=true,paused=reduced.matches,frame=0
-let burstStart=0,previousPaint=0,replay=false
-const title=document.querySelector('h1 img')
+let time=0,last=0,visible=true,frame=0
+let burstStart=0,previousPaint=0
 const reducedSize=matchMedia('(max-width:760px)')
+const flight=document.querySelector('#flight')
+const plane=document.querySelector('#plane')
+const plumes=flight.querySelectorAll('.plume')
+const clouds=hero.querySelectorAll('.clouds')
+let width=hero.clientWidth,height=hero.clientHeight
+new ResizeObserver(([{contentRect:r}])=>{
+  width=r.width
+  height=r.height
+}).observe(hero)
+function wind(){
+  const narrow=width<=550
+  const path=u=>[
+    width*(u*1.36-.15),
+    height*(narrow ? .135 : .156)+height*((narrow ? .10 : .31)*Math.pow(2*u-1,2)-.066*sin(u*PI)-.13*(u-.5)+.026*sin(3*PI*u))
+  ]
+  const t=((time+2)%26)/13
+  flight.style.opacity=t<1&&!reduced.matches?String(Math.min(1,(1-t)*7)):0
+  if(t>=1||reduced.matches)return
+  const [x,y]=path(t)
+  const [xx,yy]=path(t+.001)
+  plane.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(yy-y,xx-x)*180/PI+') scale('+(narrow ? .49 : .76)+')')
+  plumes.forEach((p,k)=>{
+    const [a,b]=path(t-.27)
+    const [c,d]=path(t-.135)
+    const offset=(k?1:-1)*(narrow?2:4)
+    p.setAttribute('d','M'+a+' '+(b+offset*2.5)+' Q'+(2*c-(a+x)*.5)+' '+(2*d-(b+y)*.5+offset*1.6)+' '+(x-10)+' '+(y+offset))
+  })
+}
 const layout=[
   // symbol, horizontal position, height, diameter in percent of the stage width,
   // yaw, bank, orientation of the artwork
@@ -99,34 +146,49 @@ const layout=[
 ]
 function draw(t){
   frame=0
-  if(!paused&&t-previousPaint<15){start();return}
+  if(!reduced.matches&&t-previousPaint<15){start();return}
   previousPaint=t
   const dt=Math.min(.045,(t-last)/1000||.016)
   last=t
-  if(!paused)time+=dt
+  if(!reduced.matches)time+=dt
   const amount=1-Math.exp(-dt*6)
   mouse.u+=(mouse.x-mouse.u)*amount
   mouse.v+=(mouse.y-mouse.v)*amount
+  wind()
+  const scroll=Math.min(1,Math.max(0,-hero.getBoundingClientRect().top/height))
+  clouds.forEach((cloud,i)=>{
+    const depth=i?1:.42
+    cloud.style.transform=reduced.matches?'none':
+      'translate3d('+(mouse.u*depth*-21)+'px,'+(depth*(scroll*50+mouse.v*-10))+'px,0)'
+  })
   let moving=false
   for(const p of pieces){
     const {el,idx,ctx,img,coin,bank,angle,twist}=p
     const ph=time*(1.25+idx*.06)+idx*1.96
-    const parallax=paused?0:1-idx*.11
-    const motion=paused?0:1
+    const parallax=reduced.matches?0:1-idx*.11
+    const motion=reduced.matches?0:1
     const entry=1-Math.min(1,Math.max(0,(time-burstStart-idx*.043)/1.24))
-    const gather=(burstStart-time)/.23
-    const intro=paused?0:gather>0?Math.pow(Math.max(0,1-gather),2):entry**3
+    const intro=reduced.matches?0:entry**3
     const spin=p.flip?Math.min(1,Math.max(0,(t-p.flip)/600)):0
     if(p.flip&&spin===1){
       p.flip=0
       if(!document.querySelector('dialog[open]')&&visible)window.openMemaqPair(coin)
     }else if(p.flip)moving=true
     const jump=sin(spin*PI)
-    p.hover+=((p.active&&!paused?1:0)-p.hover)*(1-Math.exp(-dt*10))
-    // The entrance sweeps in from the sky. A replay collects the coins at the wordmark.
+    // Each coin can be flicked out of its resting orbit. Substeps keep the
+    // spring stable even after a slow frame on mobile.
+    if(!p.drag){
+      for(let j=0;j<3;j++)for(const axis of [p.horizontal,p.vertical]){
+        const h=dt/3
+        axis.speed-=(axis.dist*112+axis.speed*12)*h
+        axis.dist+=axis.speed*h
+      }
+    }
+    p.hover+=((p.active&&!reduced.matches?1:0)-p.hover)*(1-Math.exp(-dt*10))
+    // The entrance sweeps in from the sky.
     const side=idx%2===0?-1:1
-    const dx=intro?(replay ? stage.clientWidth*.5-el.offsetLeft : side*stage.clientWidth*.28):0
-    const dy=intro?(replay ? stage.clientHeight*.36-el.offsetTop : (idx>3?-110:135)):0
+    const dx=intro?side*stage.clientWidth*.28:0
+    const dy=intro?(idx>3?-110:135):0
     const arc=sin(PI*intro)*.28
     const range=reducedSize.matches ? .62 : 1
     const x=range*(motion*8*cos(ph*.72)+mouse.u*parallax*19)+dx*intro-dy*arc
@@ -134,31 +196,16 @@ function draw(t){
     const scale=1+p.hover*.14+jump*.23-.99*intro
     const yaw=angle*(1-p.hover*.78)+motion*.15*sin(ph*.87)+mouse.u*parallax*.18+Math.sign(angle)*(spin*PI*2-intro*PI*2)
     const roll=bank*(1-p.hover*.56)+motion*.095*cos(ph*.77)
-    el.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
-    coinFace(ctx,img,coin.symbol,yaw,roll,.5+sin(ph*.73)*.95+yaw,twist)
+    const inertia=p.horizontal.speed*.0025+p.horizontal.dist*.01
+    el.style.transform='translate3d('+(x+p.horizontal.dist)+'px,'+(y+p.vertical.dist)+'px,0) scale('+scale+')'
+    const shine=reduced.matches?0:Math.max(0,cos(time*1.25+idx*2.39))**46
+    coinFace(ctx,img,coin.symbol,yaw+inertia,roll+p.vertical.dist*.004,.5+sin(ph*.73)*.95+yaw,twist,shine)
   }
-  if((!paused&&visible&&!document.hidden)||moving)start()
+  if((!reduced.matches&&visible&&!document.hidden)||moving)start()
 }
 function start(){if(!frame)frame=requestAnimationFrame(draw)}
-function setPaused(next){
-  paused=next
-  title.closest("button").disabled=paused
-  hero.classList.toggle('still',paused)
-  control.setAttribute('aria-pressed',String(paused))
-  control.setAttribute('aria-label',paused?'Play motion':'Pause motion')
-  start()
-}
-setPaused(paused)
-reduced.addEventListener('change',e=>setPaused(e.matches))
-control.onclick=()=>setPaused(!paused)
-title.closest('button').onclick=()=>{
-  if(paused||pieces.some(p=>p.flip)||time-burstStart<1.5)return
-  replay=true
-  burstStart=time+.23
-  title.animate([{transform:'scale(1)'},{transform:'scale(.95)',offset:.18},
-    {transform:'scale(1.025)',offset:.39},{transform:'scale(1)'}],
-    {duration:940,easing:'ease-in-out'})
-}
+reduced.addEventListener('change',start)
+start()
 hero.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch')return
   const r=hero.getBoundingClientRect()
@@ -186,12 +233,40 @@ await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)
   canvas.width=canvas.height=idx<2?440:280
   const ctx=canvas.getContext('2d')
   el.append(canvas)
-  const piece={el,idx,ctx,img,coin,angle,bank,twist,hover:0,active:false,flip:0}
+  const piece={el,idx,ctx,img,coin,angle,bank,twist,hover:0,active:false,flip:0,
+    horizontal:{dist:0,speed:0},vertical:{dist:0,speed:0}}
+  let dragged=false
+  el.onpointerdown=e=>{
+    dragged=false
+    if(reduced.matches||e.button!==0||!e.isPrimary||piece.flip)return
+    el.setPointerCapture(e.pointerId)
+    piece.drag={x:e.clientX,y:e.clientY,last:e.timeStamp}
+  }
+  el.onpointermove=e=>{
+    const drag=piece.drag
+    if(!drag||!e.isPrimary)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(!dragged&&Math.hypot(dx,dy)<6)return
+    dragged=true
+    el.classList.add('grabbed')
+    const dt=Math.max(8,e.timeStamp-drag.last)
+    for(const [axis,delta] of [[piece.horizontal,dx],[piece.vertical,dy]]){
+      axis.dist=Math.max(-155,Math.min(155,axis.dist+delta))
+      axis.speed=Math.max(-920,Math.min(920,delta*1000/dt))
+    }
+    Object.assign(drag,{x:e.clientX,y:e.clientY,last:e.timeStamp})
+  }
+  el.onlostpointercapture=e=>{
+    if(piece.drag&&e.timeStamp-piece.drag.last>75)piece.horizontal.speed=piece.vertical.speed=0
+    el.classList.remove('grabbed')
+    piece.drag=null
+  }
   el.onpointerenter=e=>{if(e.pointerType!=='touch')piece.active=true}
   el.onpointerleave=()=>piece.active=false
-  el.onclick=()=>{
+  el.onclick=e=>{
+    if(dragged&&e.detail)return
     if(pieces.some(p=>p.flip))return
-    if(paused)window.openMemaqPair(coin)
+    if(reduced.matches)window.openMemaqPair(coin)
     else {piece.flip=performance.now();start()}
   }
   pieces.push(piece)

@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="wordmark.svg">
 <link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css?v=sky">
+<link rel="stylesheet" href="memaq.css?v=4">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
@@ -35,6 +35,7 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
     <nav id="nav" aria-label="Main navigation">
       <a href="#index" class="active">Index</a>
       <a href="launchpad.html#/launch">Launchpad</a>
+      <a href="launchpad.html#/build">Build index</a>
       <a href="#flywheel">Flywheel</a>
       <a href="launchpad.html#/docs">Docs <svg><use href="#out"/></svg></a>
     </nav>
@@ -47,11 +48,24 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 <main>
   <section class="hero" aria-label="MEMAQ">
     <div class="clouds far"></div><div class="clouds near"></div>
+    <svg id="flight" aria-hidden="true">
+      <defs>
+        <linearGradient id="vapor"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity=".84"/></linearGradient>
+      </defs>
+      <path class="plume" stroke="url(#vapor)" stroke-width="2"/>
+      <path class="plume" stroke="url(#vapor)" stroke-width="1"/>
+      <g id="plane" stroke="none">
+        <path fill="#bddcff" d="m-17 -3 6 13 36-10z"/>
+        <path fill="#fff" d="M-22 -15 25 0 -17 -3Z"/>
+        <path fill="#82baff" d="m-11 1 36-1-36 10z"/>
+        <path fill="white" d="M-11 1 25 0 -26 15z"/>
+      </g>
+    </svg>
     <div class="skybox">
       <div id="coinscape" aria-label="Explore Solana coins"></div>
       <div class="pitch">
         <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Built on Solana</div>
-        <h1><button id="replay-coins" aria-label="MEMAQ · Replay coin animation"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></button><span>The Memecoin Index</span></h1>
+        <h1><span class="wordmark"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></span><span>The Memecoin Index</span></h1>
         <p>Pair your coin with <b>$MEMAQ</b> to join the index.</p>
         <div class="actions">
           <button class="btn primary" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
@@ -59,9 +73,8 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
         </div>
       </div>
     </div>
-    <button id="sky-control" class="motion-control" aria-label="Pause motion" aria-pressed="false"></button>
   </section>
-  <aside class="tape" aria-label="24-hour price changes in the sample index"><button id="pause" aria-label="Pause ticker" aria-pressed="false"><span id="tape-date"></span></button><div id="ticker"></div></aside>
+  <aside class="tape" aria-label="24-hour price changes in the sample index"><span id="tape-date"></span><div id="ticker"></div></aside>
   <section id="index" class="wrap board">
     <div class="toolbar">
       <div class="board-title">
@@ -94,7 +107,12 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <section id="flywheel">
     <div class="wrap wheel-layout">
       <div class="story">
-        <div class="cycle" aria-hidden="true"><img src="symbol.svg" alt=""><img src="icons/pnut.webp" alt=""><img src="icons/moodeng.webp" alt=""><img src="icons/pippin.webp" alt=""></div><h2>The MEMAQ flywheel</h2>
+        <div class="cycle" aria-hidden="true">
+          <span class="pool"><img src="tokens/wif.webp" alt=""><img src="tokens/bonk.webp" alt=""><img src="tokens/pengu.webp" alt=""></span>
+          <span class="flow"><i></i><i></i></span>
+          <img class="pool-mark" src="avatar.png?v=3" alt="">
+        </div>
+        <h2>The MEMAQ flywheel</h2>
         <p>In 1971, <a href="https://www.nasdaq.com/articles/nasdaq%3A-50-years-of-market-innovation-2021-02-11" target="_blank" rel="noopener">Nasdaq</a> brought over-the-counter stock quotes onto one screen. What if the next generation of tickers were dogs, cats and frogs?</p>
         <p>The idea behind MEMAQ is that every coin in the index would trade against <b>$MEMAQ</b> in its own liquidity pool.</p>
         <button class="btn primary" data-pair>Preview a pair <svg><use href="#link"/></svg></button>
@@ -129,8 +147,8 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 <script src="project.js?v=memaq"></script>
 <script src="wallet.js"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="memaq-pair.js?v=sky"></script>
-<script src="memaq.js?v=sky"></script>
-<script type="module" src="sky.js"></script>
+<script src="memaq-pair.js?v=4"></script>
+<script src="memaq.js?v=4"></script>
+<script type="module" src="sky.js?v=4"></script>
 </body>
 </html>
