@@ -12,7 +12,7 @@
       </button>
     </div>
     <div id="mp-picker">
-      <p>Choose your Solana token to preview its index pair.</p>
+      <p>Search a Solana coin or paste its mint to check the pair.</p>
       <input id="mp-query" type="search" placeholder="Name, ticker or mint address" aria-label="Name, ticker or mint address" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="80">
       <p id="mp-message" role="status"></p>
       <div id="mp-results"></div>
@@ -22,7 +22,9 @@
       <p id="mp-weight" hidden></p>
       <strong id="mp-source"></strong>
       <code id="mp-mint"></code><a id="mp-verify" target="_blank" rel="noopener noreferrer">View on Solscan ↗</a>
-      <p id="mp-warning"><strong>Pairing is unavailable.</strong> Index entry requires a liquidity pair with the official $MEMAQ token. Its mint address hasn’t been published yet.</p>
+      <p id="mp-warning" role="status"></p>
+      <div id="mp-evidence"></div>
+      <a href="#fees" id="mp-fees">Compare creator and LP fees →</a>
       <button type="button" id="mp-copy" aria-live="polite">Copy pair details</button>
       <textarea id="mp-manual" aria-label="Select and copy these pair details" rows="5" readonly hidden></textarea>
       <button type="button" id="mp-change">Choose another coin</button>
@@ -41,7 +43,7 @@
     let n = 0n
     for (const c of mint) n = n * 58n + BigInt(alphabet.indexOf(c))
     const bytes = n === 0n ? 0 : Math.ceil(n.toString(16).length / 2)
-    return bytes + mint.match(/^1*/)[0].length === 32
+    return n !== 0n && bytes + mint.match(/^1*/)[0].length === 32
   }
 
   function icon(coin) {
@@ -65,7 +67,7 @@
     clearTimeout(timer)
     get('picker').hidden = true
     get('preview').hidden = false
-    get('title').textContent = 'Pair preview'
+    get('title').textContent = 'Check pair'
     get('tokens').replaceChildren(...[coin, memaq].map(token => {
       const item = document.createElement('span')
       item.append(icon(token), ticker(token))
@@ -89,25 +91,32 @@
     copy.textContent = 'Copy pair details'
     copy.classList.remove('copied')
     manual.hidden = true
-    const mint=window.memaqMint
-    get('warning').textContent=mint
-      ? 'Preview only. Pool creation and index verification are still in development.'
-      : 'Pairing is unavailable. Index entry requires a liquidity pair with the official $MEMAQ token. Its mint address hasn’t been published yet.'
-    const details = [ticker(coin) + ' / $MEMAQ · Preview', label, coin.mint,
-      mint?'$MEMAQ mint: '+mint:'$MEMAQ mint unpublished. Pairing unavailable.'].join('\n')
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(details)
-        if (revision === current) {copy.textContent = 'Pair details copied';copy.classList.add('copied')}
-      } catch {
-        if (revision !== current) return
-        manual.value = details
-        manual.hidden = false
-        manual.select()
+    const warning=get('warning'),box=get('evidence')
+    warning.textContent='Checking the official mint…'
+    box.replaceChildren()
+    const live=()=>current===revision && dialog.open
+    get('fees').onclick=()=>dialog.close()
+    copy.disabled=true
+    import('./pairs.mjs?v=6').then(({showPair})=>showPair(coin.mint,box,warning,live,cfg=>{
+      const mint=cfg.ca
+      if(mint===coin.mint)return
+      copy.disabled=false
+      const details = [ticker(coin) + ' / $MEMAQ', label, coin.mint,
+        mint?'$MEMAQ mint: '+mint:'$MEMAQ mint unpublished. Pairing unavailable.'].join('\n')
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(details)
+          if (live()) {copy.textContent = 'Pair details copied';copy.classList.add('copied')}
+        } catch {
+          if (!live()) return
+          manual.value = details
+          manual.hidden = false
+          manual.select()
+        }
       }
-    }
+    })).catch(()=>{if(live())warning.textContent='Pair check unavailable. Try again later.'})
     dialog.scrollTop = 0
-    copy.focus({preventScroll:true})
+    get('close').focus({preventScroll:true})
   }
 
   function choice(coin, custom = false) {

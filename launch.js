@@ -8,6 +8,71 @@
   let phase=0,art,prepared=false,upload=false,published='',busy=false
   let members=[],options=[],suggestions=[],revision=0,timer
   const query=$('#asset-query')
+  const quote=$('#quote'),custom=quote.querySelector('[value=memaq]')
+  const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint')
+  const registry=import('./registry.mjs?v=6')
+  let eligible=null,quoteVersion=0
+  function quoteDetails(){
+    if(!eligible)return
+    const memaq=quote.value==='memaq'
+    quoteLink.hidden=!memaq
+    quoteNote.textContent=memaq
+      ? 'Native Pump pair. Creator fees accrue in $MEMAQ. '+(eligible.api?'The public mint is submitted for listing after confirmation.':'The pair check is saved in this browser.')
+      : 'This launch trades against SOL. A separate funded pool is needed to join MEMAQ.'
+  }
+  quote.onchange=quoteDetails
+  async function checkOptions(){
+    const version=++quoteVersion
+    const wasSelected=quote.value==='memaq'
+    eligible=null
+    custom.disabled=true
+    quoteLink.hidden=true
+    quoteNote.textContent='Checking $MEMAQ availability…'
+    try{
+      const cfg=await (await registry).config()
+      if(version!==quoteVersion)return
+      if(!cfg.ca){
+        quoteNote.textContent='SOL launches are available. The official $MEMAQ mint is pending.'
+        return
+      }
+      const {checkQuote}=await import('./pump-bundle.js?v=6')
+      const info=await checkQuote(cfg.ca)
+      if(version!==quoteVersion||busy||prepared)return
+      if(!info.ready||info.mint!==cfg.ca)throw Error()
+      eligible=cfg
+      custom.disabled=false
+      quoteLink.href='https://solscan.io/token/'+cfg.ca
+      quoteLink.textContent='$MEMAQ · '+cfg.ca+' ↗'
+      quoteDetails()
+    }catch{
+      if(version===quoteVersion)quoteNote.textContent='Pump eligibility could not be verified. $MEMAQ launches are disabled.'
+    }finally{
+      if(version===quoteVersion&&wasSelected&&!eligible)quoteNote.textContent+=' Select SOL explicitly to change your pair.'
+    }
+  }
+  async function assertQuote(cfg){
+    if(!cfg){
+      if(quote.value!=='sol')throw Error('Choose a supported trading pair.')
+      return
+    }
+    const current=await (await registry).config()
+    if(quote.value!=='memaq'||current.ca!==cfg.ca||current.api!==cfg.api)
+      throw Error('Pair settings changed. Reload and review the quote mint.')
+  }
+  async function afterLaunch(cfg,token,notice){
+    notice.textContent='Checking the new Pump pair…'
+    try{
+      const {config,checkPair}=await registry
+      const now=await config()
+      if(now.ca!==cfg.ca||now.api!==cfg.api)throw Error()
+      const checked=await checkPair(cfg,token,true)
+      if(!checked.pump)throw Error()
+      notice.textContent=checked.registered?'Pump launch registered with MEMAQ.':
+        checked.stored?'Pump pair verified and saved in this browser.':'Pump pair verified for this session.'
+    }catch{
+      notice.textContent='Token confirmed. Pair check pending. Use the link above to verify it without relaunching.'
+    }
+  }
   const addressLabel=m=>m.slice(0,6)+'…'+m.slice(-6)
   const catMints=['7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr','MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5','WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk']
   const examples=[
@@ -238,7 +303,7 @@
   function storage(enabled){
     upload=!!enabled
     $('#manual').hidden=upload
-    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. Pairing and launch bonuses are not active.'
+    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. No listing bonus is paid.'
   }
   function go(n){
     if(busy||prepared)return
@@ -263,6 +328,7 @@
     submit.textContent=n?'Launch ↗':'Choose tokens →'
     back.hidden=!n
     if(n===1){
+      if(!eligible)checkOptions()
       query.value=''
       search()
       for(const member of members){
@@ -307,7 +373,8 @@
     }catch(e){result.textContent=e.message}
   }
   another.onclick=()=>{
-    $$('#manual input,#download,#cats,#asset-query').forEach(el=>el.disabled=false)
+    $$('#manual input,#download,#cats,#asset-query,#quote').forEach(el=>el.disabled=false)
+    eligible=null;custom.disabled=true;quoteVersion++
     prepared=false;form.reset();artwork();members=[];sync()
     another.hidden=true;submit.disabled=false;submit.hidden=false
     go(0)
@@ -327,7 +394,9 @@
     if(!upload&&(!uriOK(value('uri'))||bytes(value('uri'))>200)){result.textContent='Enter the public metadata URI, up to 200 bytes.';field('uri').focus();return}
     if(!members.length){result.textContent='Select at least one token for your index.';return}
     const index=members.map(v=>({t:v.symbol,mint:v.mint,m:1}))
-    let sent=false,tx
+    const cfg=quote.value==='memaq'?eligible:null
+    if(quote.value!=='sol'&&!cfg){result.textContent='This quote is unavailable. Review the trading pair.';return}
+    let sent=false,confirmed=false,tx
     busy=true;submit.disabled=true
     const route=location.hash
     let interrupted=false
@@ -339,10 +408,11 @@
     try{
       const data=metadata()
       const {name,symbol}=data
-      result.textContent='Connecting wallet…'
-      const connection=connect()
       form.inert=true
-      const address=await connection
+      await assertQuote(cfg)
+      assertActive()
+      result.textContent='Connecting wallet…'
+      const address=await connect()
       assertActive()
       if(!address){result.textContent='Connect a wallet to launch.';return}
       let uri=upload?published:value('uri')
@@ -357,34 +427,51 @@
       assertActive()
       if(!uriOK(uri)||bytes(uri)>200)throw Error('Enter a valid metadata URI.')
       result.textContent='Checking the token creation transaction on Solana…'
-      const {prepare}=await import('./pump-bundle.js')
-      tx=await prepare({address,name,symbol,uri})
+      const {prepare}=await import('./pump-bundle.js?v=6')
+      tx=await prepare({address,name,symbol,uri,...(cfg?{quoteMint:cfg.ca}:{})})
+      if(tx.quoteMint!==(cfg?.ca??null))throw Error('Unexpected trading pair. Signing cancelled.')
       assertActive()
       if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
       submit.textContent='Waiting for wallet…'
-      result.textContent='Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
-      await tx.send(t=>{assertActive();return GodWallet.sign(t,address)},signature=>{
+      result.textContent='$'+symbol+' / '+(cfg?'$MEMAQ':'SOL')+' · Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
+      await tx.send(async t=>{
+        await assertQuote(cfg)
+        assertActive()
+        if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
+        return GodWallet.sign(t,address)
+      },signature=>{
         sent=true
         submit.textContent='Confirming on Solana…'
         result.innerHTML='<a target="_blank" rel="noopener" href="https://solscan.io/tx/'+encodeURIComponent(signature)+'">View transaction ↗</a>'
       })
+      confirmed=true
       result.insertAdjacentHTML('afterbegin','Token created. <a target="_blank" rel="noopener" href="https://pump.fun/coin/'+tx.mint+'">Open on pump.fun ↗</a> · ')
-      const item={id:tx.mint,launchMint:tx.mint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
+      const item={id:tx.mint,launchMint:tx.mint,quoteMint:tx.quoteMint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
       saved.unshift(item)
       const stored=persist()
+      observeMarket(item)
       result.append(document.createElement('br'))
       const link=document.createElement('a')
       link.href='#/index/'+item.id;link.textContent=stored?'Open saved index →':'Open session-only index →'
-      result.append(link)
+      const pairing=document.createElement('a')
+      pairing.href='./?pair='+tx.mint+'#pairs'
+      pairing.textContent='Check $MEMAQ pair →'
+      result.append(link,document.createElement('br'),pairing)
+      if(cfg){
+        const notice=document.createElement('span')
+        result.append(document.createElement('br'),notice)
+        afterLaunch(cfg,tx.mint,notice)
+      }
     }catch(err){
-      if(sent)result.prepend('Confirmation unsuccessful. Check the transaction before retrying. ')
+      if(confirmed)result.append(' Token confirmed. The local index could not be saved.')
+      else if(sent)result.prepend('Confirmation unsuccessful. Check the transaction before retrying. ')
       else result.textContent=(err.code===4001?'Signature declined.':err.message||'Launch failed.')+(tx?' Check the mint before retrying: '+tx.mint:'')
     }finally{
       window.removeEventListener('hashchange',interrupt)
       prepared=sent
       if(sent){
         submit.hidden=true;back.hidden=true
-        $$('[data-phase],.moon,#manual input,#download,#cats,#asset-query,#members button,.asset-option').forEach(el=>el.disabled=true)
+        $$('[data-phase],.moon,#manual input,#download,#quote,#cats,#asset-query,#members button,.asset-option').forEach(el=>el.disabled=true)
       }
       another.hidden=!sent
       busy=false

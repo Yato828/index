@@ -100,18 +100,16 @@
   content:"";position:absolute;inset:0 auto 0 0;width:var(--fill);border-radius:inherit;
   background:linear-gradient(90deg,#7ebcff,#1359f5);transform-origin:left;
   transition:width .38s cubic-bezier(.22,.74,.36,1);
-  animation:meter-grow .6s var(--delay) cubic-bezier(.22,.74,.36,1) both;
+
 }
-@keyframes meter-grow{from{width:0}}
-@keyframes meter-start{from{left:0}}
 .rail:after{
   content:"";position:absolute;top:50%;left:var(--fill);translate:-50% -50%;
   width:12px;height:12px;border-radius:50%;background:var(--blue);
   border:3px solid white;box-shadow:0 2px 6px #20437954,0 0 0 1px #3269bd12;
   transition:scale .18s ease,left .38s cubic-bezier(.22,.74,.36,1);
-  animation:meter-start .6s var(--delay) cubic-bezier(.22,.74,.36,1) both;
+
 }
-.meter:has(.adjust:focus) .rail:before,.meter:has(.adjust:focus) .rail:after{transition-property:scale;animation:none}
+.meter:has(.adjust:focus) .rail:before,.meter:has(.adjust:focus) .rail:after{transition-property:scale}
 .meter:has(input:hover,.adjust:focus-visible) .rail:after{scale:1.18}
 #builder .meter .adjust{
   appearance:none;position:absolute;top:0;left:-8px;display:block;margin:0;width:calc(100% + 16px);
@@ -190,3 +188,6 @@
   .asset-face{width:26px;height:26px}
   .multiple{font-size:15px}
 }
+#market-reading{display:grid;gap:6px;margin:18px 0;padding:16px 18px;border-radius:16px;color:var(--gray);background:#eff6ff;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#market-reading strong{font-size:18px;letter-spacing:-.03em;color:var(--blue)}
+#market-reading small{font-size:13px}

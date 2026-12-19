@@ -33,6 +33,22 @@ try{
 function persist(){
   try{localStorage.setItem(key,JSON.stringify(saved));return true}catch{return false}
 }
+function observeMarket(record,view){
+  if(view)view.textContent='Checking market caps…'
+  import('./readings.mjs?v=6').then(m=>m.observe(record,view,o=>{
+    if(!saved.includes(o))return false
+    // A delayed quote must never overwrite a newer edit from another tab.
+    try{
+      const records=JSON.parse(localStorage.getItem(key)||'[]')
+      const match=records.find(v=>v.id===o.id)
+      if(!match||JSON.stringify(match.tokens)!==JSON.stringify(o.tokens))return false
+      if(match.start){o.start=match.start;return true}
+      match.start=o.start
+      localStorage.setItem(key,JSON.stringify(records))
+      return true
+    }catch{return false}
+  })).catch(()=>{if(view)view.textContent='Market data unavailable.'})
+}
 const copy=ar=>ar.map(t=>({...t}))
 function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function dismiss(){sheet.close()}
@@ -57,7 +73,7 @@ function edit(source, apply){
     <button type="button" data-delta="-0.25" aria-label="Lower ${esc(t).replaceAll('"','&quot;')}">−</button>
     <input id="m${i}" type="text" inputmode="decimal" maxlength="12" autocomplete="off" value="${m}"><span class="times">×</span>
     <button type="button" data-delta="0.25" aria-label="Raise ${esc(t).replaceAll('"','&quot;')}">+</button></div></div>`).join('')+
-    '<div class="summary row"><span>Index</span><output id="editTotal"></output></div><div class="warning" id="error" role="alert"></div><button type="button" class="reset" id="reset">Reset all to 2×</button><button class="action primary">Calculate index</button></form>'
+    '<div class="summary row"><span>Index</span><output id="editTotal"></output></div><div class="warning" id="error" role="alert"></div><button type="button" class="reset" id="reset">Reset all to 2×</button><button class="action primary">Apply multipliers</button></form>'
   const values=$$('.step input')
   const read=input=>{const s=input.value.trim().replace(',','.');return /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(s)?Number(s):NaN}
   function update(){

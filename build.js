@@ -30,6 +30,20 @@ const Composer = (() => {
     try {sessionStorage.setItem(routeKey,JSON.stringify(draft))}catch{}
   }
 
+  let incoming=''
+  try{
+    const data=JSON.parse(sessionStorage.getItem('memaq:add-coin'))
+    sessionStorage.removeItem('memaq:add-coin')
+    if(location.hash==='#/build'&&data&&acceptable(data)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(data.mint)){
+      if(!sessionStorage.getItem(routeKey))draft=empty()
+      if(draft.tokens.some(v=>v.mint===data.mint))incoming='This coin is already in your index.'
+      else if(draft.tokens.length===5)incoming='Your draft is full. Remove a coin before adding another.'
+      else{
+        draft.tokens.push({mint:data.mint,t:data.t,m:1})
+        remember()
+      }
+    }
+  }catch{}
   let model=draft,sim=true,sessionID='',raf=0,displayed=1
   const isForm=()=>model===draft
   const values=()=>model.tokens.map(v=>sim?v.m:1)
@@ -135,7 +149,7 @@ const Composer = (() => {
     $('#studio-name').textContent=model.ticker?'$'+model.ticker:'Index'
     if(!isForm())return
     $('#length').textContent=draft.thesis.length+' / 140'
-    $('#clear-draft').textContent=(!draft.tokens.length&&!draft.name&&!draft.ticker&&!draft.thesis)?'Load Cat Season':'Start over'
+    $('#clear-draft').textContent=(!draft.tokens.length&&!draft.name&&!draft.ticker&&!draft.thesis)?'Load Cat Season':'Clear draft'
     $('.ticker-input').classList.toggle('long',draft.ticker.length>6)
     fitText()
   }
@@ -264,7 +278,10 @@ const Composer = (() => {
       model.tokens.forEach((o,index)=>o.m=nums[index])
       if(isForm())remember()
       sim=true
-      dismiss();refresh()
+      dismiss()
+      const max=Math.max(4,...nums.map(Math.ceil))
+      rows.querySelectorAll('.adjust').forEach(input=>input.max=max)
+      showValues(false)
     })
     sheet.showModal()
     if(i>=0){const field=$$('.step input')[i];field.focus();field.select()}
@@ -275,8 +292,8 @@ const Composer = (() => {
     review.innerHTML='<p class="byline">'+(launched?'Local index':sessionID===model.id?'Saved for this session':'My indices')+
       (model.ticker?' &nbsp; / &nbsp; $'+esc(model.ticker):'')+'</p><h1 id="saved-title">'+esc(model.name)+'</h1>'+
       (model.thesis?'<p class="story">'+esc(model.thesis)+'</p>':'')+
-      '<div id="saved-tokens"></div>'+
-      '<p class="note">'+(launched?'<a href="https://pump.fun/coin/'+model.launchMint+'" target="_blank" rel="noopener">View launched token ↗</a>':'Saved in this browser. Remix the index to save a new scenario.')+'</p>'+
+      '<div id="saved-tokens"></div><div id="market-reading" role="status"></div>'+
+      '<p class="note">'+(launched?'<a href="https://pump.fun/coin/'+model.launchMint+'" target="_blank" rel="noopener">View launched token ↗</a> · <a href="./?pair='+model.launchMint+'#pairs">Check $MEMAQ pair →</a>':'Saved in this browser. Remix the index to save a new scenario.')+'</p>'+
       '<div class="ctas"><button id="approve" class="primary">Remix index</button><button id="back-edit" class="quiet">My indices</button></div>'
     for(const token of model.tokens){
       const line=el('div','row lined')
@@ -285,6 +302,7 @@ const Composer = (() => {
       line.append(el('span','summary-value'))
       $('#saved-tokens').append(line)
     }
+    observeMarket(saved.find(o=>o.id===model.id),$('#market-reading'))
     $('#approve').onclick=remix
     $('#back-edit').onclick=()=>openPanel('saved')
   }
@@ -294,6 +312,7 @@ const Composer = (() => {
       tokens:model.tokens.map(({t,mint})=>({t,mint,m:1})),scenario:model.tokens.map(o=>o.m)}
     saved.unshift(item)
     if(!persist())sessionID=item.id
+    observeMarket(item)
     draft=empty();remember()
     location.replace('#/index/'+item.id)
   }
@@ -359,11 +378,12 @@ const Composer = (() => {
     model=draft;sim=true;remember();refresh()
   }
   $('#preview-edit').onclick=()=>multipliers()
-  $('#baseline').onclick=()=>{sim=false;showValues()}
-  $('#scenario').onclick=()=>{sim=true;showValues()}
+  $('#baseline').onclick=()=>{sim=false;showValues(false)}
+  $('#scenario').onclick=()=>{sim=true;showValues(false)}
   window.addEventListener('resize',fitText)
   window.addEventListener('hashchange',navigate)
   reduced.addEventListener('change',()=>{if(active())showValues(false)})
   if(location.hash && location.hash!=='#/')navigate()
+  if(incoming)$('#build-warning').textContent=incoming
   return {active,fromMarket,openSaved,build:()=>go('#/build'),values}
 })()

@@ -33,12 +33,12 @@
       else social.removeAttribute('href')
     }
   }
+  const registry=import('./registry.mjs?v=6')
   async function refresh(){
     if(document.hidden)return
     try{
-      const r=await fetch('./project.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',credentials:'omit'})
-      if(r.ok)render(await r.json())
-    }catch{}
+      render(await (await registry).config())
+    }catch{render({})}
   }
   render({})
   refresh()

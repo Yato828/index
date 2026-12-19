@@ -12,7 +12,9 @@
 <link rel="preload" as="image" href="wordmark.svg">
 <link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css?v=4">
+<link rel="stylesheet" href="memaq.css?v=6">
+<link rel="stylesheet" href="pairs.css?v=6">
+<link rel="stylesheet" href="fees.css?v=6">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
@@ -104,6 +106,15 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       </div>
     </div>
   </section>
+  <section class="wrap" id="pairs" aria-labelledby="pairs-title">
+    <div class="pair-head"><div><h2 id="pairs-title">$MEMAQ pairs</h2>
+      <p id="registry-status" role="status">Checking the official mint…</p></div>
+      <button class="btn primary" data-pair>Check a coin <svg><use href="#link"/></svg></button>
+    </div>
+    <div id="registry-list"></div>
+    <button id="more-pairs" hidden>Show more pairs ↓</button>
+  </section>
+  <section id="fees" class="wrap"></section>
   <section id="flywheel">
     <div class="wrap wheel-layout">
       <div class="story">
@@ -114,13 +125,13 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
         </div>
         <h2>The MEMAQ flywheel</h2>
         <p>In 1971, <a href="https://www.nasdaq.com/articles/nasdaq%3A-50-years-of-market-innovation-2021-02-11" target="_blank" rel="noopener">Nasdaq</a> brought over-the-counter stock quotes onto one screen. What if the next generation of tickers were dogs, cats and frogs?</p>
-        <p>The idea behind MEMAQ is that every coin in the index would trade against <b>$MEMAQ</b> in its own liquidity pool.</p>
-        <button class="btn primary" data-pair>Preview a pair <svg><use href="#link"/></svg></button>
+        <p>One quote token connects the market. Each coin trades against <b>$MEMAQ</b> in its own pair.</p>
+        <button class="btn primary" data-pair>Check a pair <svg><use href="#link"/></svg></button>
       </div>
       <div class="steps">
-        <details open><summary>Pair an existing coin</summary><p>A verified pool with your coin on one side and $MEMAQ on the other would be your ticket into the index. For now you can preview the pair and copy its details.</p></details>
-        <details><summary>Launch on MEMAQ</summary><p>Launch a Solana token through pump.fun and save your personal index. We plan to offer automatic pairing for launchpad projects once the liquidity system is ready.</p></details>
-        <details><summary>Put fees back into pairs</summary><p>The proposal is to use a share of launchpad fees to add liquidity to eligible pairs. That would give new launches a deeper pool to trade against. Fee routing and bonuses are still in development.</p></details>
+        <details open><summary>Pair an existing coin</summary><p>Check both mints against Raydium’s CPMM pools. If there’s no pair, a liquidity provider can fund both sides on Raydium once the official mint is available. Deposits are at risk.</p></details>
+        <details><summary>Launch on MEMAQ</summary><p>When Pump accepts $MEMAQ as a quote, select it before signing to create a native pair. SOL launches need a separate pool to enter the index.</p></details>
+        <details><summary>Who gets the fees?</summary><p>Pump creator fees go to eligible recipients. Raydium pool fees accrue to liquidity providers. MEMAQ pays no listing bonus. Reinvesting platform revenue into pairs is a proposal. <a href="#fees">See the numbers ↑</a></p></details>
       </div>
     </div>
   </section>
@@ -134,7 +145,7 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 </footer>
 <dialog id="info" aria-labelledby="title-preview">
   <div class="row"><h2 id="title-preview">Index preview</h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
-  <p>These ten sample coins from Jupiter show how the board works. None are listed through a verified $MEMAQ pair yet.</p>
+  <p>These ten sample coins from Jupiter show how the board works. Sample weights are independent of the pairs board.</p>
   <p>Each weight is the coin’s market cap divided by the total market cap of the ten coins. The ticker shows their 24-hour price changes at the time of the snapshot.</p>
   <p>Search the broader catalog to preview other pairs. Check the mint before using a coin, as tickers can repeat.</p>
   <a href="launchpad.html#/docs">Read the docs ↗</a>
@@ -144,11 +155,13 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <p id="wallet-info"></p><div id="wallet-list"></div><p id="wallet-status" role="status"></p>
 </dialog>
 <div id="project-message" role="status" hidden></div>
-<script src="project.js?v=memaq"></script>
+<script src="project.js?v=6"></script>
 <script src="wallet.js"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="memaq-pair.js?v=4"></script>
-<script src="memaq.js?v=4"></script>
-<script type="module" src="sky.js?v=4"></script>
+<script src="memaq-pair.js?v=6"></script>
+<script src="memaq.js?v=6"></script>
+<script type="module" src="sky.js?v=6"></script>
+<script type="module" src="fees.mjs?v=6"></script>
+<script type="module" src="pairs.mjs?v=6"></script>
 </body>
 </html>

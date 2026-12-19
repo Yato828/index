@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="avatar.png?v=3">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css?v=183acab882">
-<link rel="stylesheet" href="build.css?v=4">
-<link rel="stylesheet" href="launch.css?v=4">
-<link rel="stylesheet" href="launch-brand.css?v=4">
+<link rel="stylesheet" href="build.css?v=6">
+<link rel="stylesheet" href="launch.css?v=6">
+<link rel="stylesheet" href="launch-brand.css?v=6">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -40,9 +40,11 @@
   </aside>
   <article>
     <section>
-      <h2>How a coin would enter MEMAQ</h2>
-      <p>The plan is to track coins with a verified liquidity pair against $MEMAQ. Pair previews let you check the two sides of a proposed pool. Creating a pool and adding its coin to the public index are still in development.</p>
-      <p>The proposed flywheel would put a share of launchpad fees toward liquidity for eligible pairs. Fee routing, launch bonuses and automatic pairing are still proposals. Launching here today creates a token on pump.fun and saves a personal index in your browser.</p>
+      <h2>How a coin enters MEMAQ</h2>
+      <p>On <a href="./#pairs">the pairs board</a>, look up a Solana mint. A match requires a Pump curve created against the official $MEMAQ mint or a Raydium CPMM pool with both reserves funded. Anyone can create a pool. A match says nothing about the project’s safety or who owns liquidity.</p>
+      <p>For a new coin, the $MEMAQ option is enabled only after Pump confirms eligibility. An existing coin keeps its original quote and can have a separate pool. Setting up a Raydium pool requires both tokens, a starting price, fees and a separate signature on Raydium.</p>
+      <p>Before the official mint is published, only SOL launches and sample weights are available. Without a shared registry, saved Pump checks stay in this browser. Raydium data can lag. Check the full token addresses.</p>
+      <p>Joining pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss. <a href="./#fees">Compare fee examples</a>.</p>
     </section>
     <section>
       <h2>Launching a coin</h2>
@@ -57,6 +59,7 @@
       <h2>Personal indices</h2>
       <p>You can also <a href="#/build">build an index without launching a token</a>. To model a scenario, divide each token’s hypothetical market cap by its starting cap, then multiply the ratios. Each token starts at 1×.</p>
       <p>For example, if one token doubles and another falls by half, the result is 2 × 0.5 = 1×. These scenarios use your inputs. They do not track live returns or confer ownership of any underlying token.</p>
+      <p>When you save an index, we request market caps by mint from Jupiter. The first complete set is the 1× baseline. Reopening it compares each latest available quote with that baseline. Missing data leaves the reading blank. This metric does not measure portfolio returns.</p>
       <p>Use <button data-open="saved">My indices</button> to reopen your scenarios in this browser. Clearing site data can erase these records. Any tokens launched on Solana remain on the network.</p>
     </section>
     <section>
@@ -75,7 +78,7 @@
     <form id="issue" autocomplete="off" novalidate>
       <section class="phase">
         <h1>Launch a coin</h1>
-        <p class="intro">Create a token on pump.fun and track your own basket of coins. Pairing with $MEMAQ is coming later.</p>
+        <p class="intro">Create a token on pump.fun and track your own basket of coins. Choose the trading pair before signing.</p>
         <div class="identity-grid">
           <label class="artwork"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="Logo">
             <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><small>Logo</small></span><img hidden alt="Selected logo"></label>
@@ -106,11 +109,20 @@
           <button type="button" id="download">Download metadata.json ↓</button>
           <label>Published metadata URI<input name="uri" maxlength="200" placeholder="https://… or ipfs://…"></label>
         </div>
+        <div class="quote-box">
+          <label for="quote">Trading pair</label>
+          <select id="quote" name="quote" aria-describedby="quote-note">
+            <option value="sol">Your coin / SOL</option>
+            <option value="memaq" disabled>Your coin / $MEMAQ</option>
+          </select>
+          <p id="quote-note" role="status">Checking $MEMAQ availability…</p>
+          <a id="quote-mint" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
         <p class="explain" id="storage-note"></p>
         <p class="explain">Solana mainnet · No initial buy. Fees and rent apply. Signing creates your token permanently.</p>
       </section>
       <p id="launch-result" role="status"></p>
-      <div class="launch-actions"><button class="primary" id="submit-launch">Choose tokens →</button><button type="button" id="phase-back" hidden>Back</button><button type="button" id="new-launch" hidden>Start another launch</button></div>
+      <div class="launch-actions"><button class="primary" id="submit-launch">Choose tokens →</button><button type="button" id="phase-back" hidden>Back</button><button type="button" id="new-launch" hidden>Launch another coin</button></div>
     </form>
   </section>
   <aside class="constellation" aria-label="Token preview">
@@ -145,7 +157,7 @@
         <div id="chosen-tokens"></div>
       </div>
       <p id="build-warning" class="warning" role="alert"></p>
-      <div class="ctas"><button class="primary">Save index</button><button class="quiet" id="clear-draft" type="button">Start over</button></div>
+      <div class="ctas"><button class="primary">Save index</button><button class="quiet" id="clear-draft" type="button">Clear draft</button></div>
     </form>
     <div id="review" hidden></div>
   </section>
@@ -177,7 +189,7 @@
 </dialog>
 
 <script src="wallet.js?v=64dad36690"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 <script>
   // Direct visits open the launchpad. A saved index is only available in its original browser.
   function checkRoute(){
@@ -190,9 +202,9 @@
   checkRoute()
   window.addEventListener('hashchange',checkRoute)
 </script>
-<script src="build.js?v=4"></script>
+<script src="build.js?v=6"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=4"></script>
+<script src="launch.js?v=6"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

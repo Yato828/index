@@ -102,22 +102,6 @@ const reveal=new IntersectionObserver(entries=>{
   }
 },{rootMargin:'0px 0px 40px'})
 for(const element of document.querySelectorAll('.toolbar,.story,.steps details,footer .brand'))reveal.observe(element)
-const steps=[...document.querySelectorAll('.steps details')]
-steps.forEach((item,i)=>{
-  item.ontoggle=()=>{
-    if(!item.open)return
-    $('#flywheel').dataset.step=i+1
-    if(lessMotion.matches)return
-    const mark=$('.pool-mark')
-    const coins=document.querySelectorAll('.pool img')
-    coins.forEach((img,j)=>img.animate([
-      {transform:'none'},
-      {transform:'translateY(-10px) rotate(-15deg)',offset:.42},
-      {transform:'none'}
-    ],{duration:550,delay:j*80,easing}))
-    mark.animate([{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:650,delay:220,easing})
-  }
-})
 let sample=[],total=0,offset=0,showingCatalog=false,all=false,sort='cap',direction=-1,revision=0
 function addRow(c,rank,catalog){
   const row=make('tr')

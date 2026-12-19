@@ -161,7 +161,6 @@ function draw(t){
     cloud.style.transform=reduced.matches?'none':
       'translate3d('+(mouse.u*depth*-21)+'px,'+(depth*(scroll*50+mouse.v*-10))+'px,0)'
   })
-  let moving=false
   for(const p of pieces){
     const {el,idx,ctx,img,coin,bank,angle,twist}=p
     const ph=time*(1.25+idx*.06)+idx*1.96
@@ -169,12 +168,6 @@ function draw(t){
     const motion=reduced.matches?0:1
     const entry=1-Math.min(1,Math.max(0,(time-burstStart-idx*.043)/1.24))
     const intro=reduced.matches?0:entry**3
-    const spin=p.flip?Math.min(1,Math.max(0,(t-p.flip)/600)):0
-    if(p.flip&&spin===1){
-      p.flip=0
-      if(!document.querySelector('dialog[open]')&&visible)window.openMemaqPair(coin)
-    }else if(p.flip)moving=true
-    const jump=sin(spin*PI)
     // Each coin can be flicked out of its resting orbit. Substeps keep the
     // spring stable even after a slow frame on mobile.
     if(!p.drag){
@@ -192,16 +185,16 @@ function draw(t){
     const arc=sin(PI*intro)*.28
     const range=reducedSize.matches ? .62 : 1
     const x=range*(motion*8*cos(ph*.72)+mouse.u*parallax*19)+dx*intro-dy*arc
-    const y=range*(motion*(9+idx*.6)*sin(ph)+mouse.v*parallax*14)-36*jump+dy*intro-abs(dx)*arc*.85
-    const scale=1+p.hover*.14+jump*.23-.99*intro
-    const yaw=angle*(1-p.hover*.78)+motion*.15*sin(ph*.87)+mouse.u*parallax*.18+Math.sign(angle)*(spin*PI*2-intro*PI*2)
+    const y=range*(motion*(9+idx*.6)*sin(ph)+mouse.v*parallax*14)+dy*intro-abs(dx)*arc*.85
+    const scale=1+p.hover*.14-.99*intro
+    const yaw=angle*(1-p.hover*.78)+motion*.15*sin(ph*.87)+mouse.u*parallax*.18+Math.sign(angle)*(-intro*PI*2)
     const roll=bank*(1-p.hover*.56)+motion*.095*cos(ph*.77)
     const inertia=p.horizontal.speed*.0025+p.horizontal.dist*.01
     el.style.transform='translate3d('+(x+p.horizontal.dist)+'px,'+(y+p.vertical.dist)+'px,0) scale('+scale+')'
     const shine=reduced.matches?0:Math.max(0,cos(time*1.25+idx*2.39))**46
     coinFace(ctx,img,coin.symbol,yaw+inertia,roll+p.vertical.dist*.004,.5+sin(ph*.73)*.95+yaw,twist,shine)
   }
-  if((!reduced.matches&&visible&&!document.hidden)||moving)start()
+  if(!reduced.matches&&visible&&!document.hidden)start()
 }
 function start(){if(!frame)frame=requestAnimationFrame(draw)}
 reduced.addEventListener('change',start)
@@ -233,12 +226,12 @@ await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)
   canvas.width=canvas.height=idx<2?440:280
   const ctx=canvas.getContext('2d')
   el.append(canvas)
-  const piece={el,idx,ctx,img,coin,angle,bank,twist,hover:0,active:false,flip:0,
+  const piece={el,idx,ctx,img,coin,angle,bank,twist,hover:0,active:false,
     horizontal:{dist:0,speed:0},vertical:{dist:0,speed:0}}
   let dragged=false
   el.onpointerdown=e=>{
     dragged=false
-    if(reduced.matches||e.button!==0||!e.isPrimary||piece.flip)return
+    if(reduced.matches||e.button!==0||!e.isPrimary)return
     el.setPointerCapture(e.pointerId)
     piece.drag={x:e.clientX,y:e.clientY,last:e.timeStamp}
   }
@@ -265,9 +258,7 @@ await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)
   el.onpointerleave=()=>piece.active=false
   el.onclick=e=>{
     if(dragged&&e.detail)return
-    if(pieces.some(p=>p.flip))return
-    if(reduced.matches)window.openMemaqPair(coin)
-    else {piece.flip=performance.now();start()}
+    window.openMemaqPair(coin)
   }
   pieces.push(piece)
   stage.append(el)
