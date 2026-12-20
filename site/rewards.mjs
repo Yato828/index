@@ -96,7 +96,7 @@ async function refresh(){
     const cfg = await config()
     if (id !== version) return
     if (!cfg.api) {
-      display('Rewards inactive', 'Payouts and buybacks are offline. No rounds have been verified.')
+      display('Rewards inactive', 'No verified rounds to display.')
       return
     }
     const data = await request(cfg, 'rewards')
@@ -106,8 +106,8 @@ async function refresh(){
     const state = !enabled ? 'Rewards inactive' : round ? 'Rewards enabled' : 'Awaiting funding'
     if (!round) {
       display(state, enabled
-        ? 'The first round is awaiting funding. There are no confirmed payouts or buybacks yet.'
-        : 'The fee index is inactive for this mint. No funded rounds to display.', data.freeRemaining,data.sponsor)
+        ? 'The first round is awaiting funding.'
+        : 'No funded rounds for this mint.', data.freeRemaining,data.sponsor)
       return
     }
     const progress = round.allocations
@@ -119,7 +119,7 @@ async function refresh(){
     display(state, summary, data.freeRemaining,data.sponsor)
     if (receipt) showRound(round)
   } catch {
-    if (id === version) display('Status unavailable', 'Unable to verify round funding right now. Try again later.')
+    if (id === version) display('Status unavailable', 'Couldn’t verify funding. Try again later.')
   }
 }
 

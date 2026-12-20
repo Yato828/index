@@ -5,7 +5,8 @@ const {join}=require('node:path')
 const {tmpdir}=require('node:os')
 const {chromium}=require(require.resolve('playwright',{paths:[__dirname,
   join(process.env.HOME||'','.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}))
-const [mint,quote,creator,newQuote]=require('./site/tokens/coins.json').map(c=>c.mint)
+const [mint,quote,creator,newQuote]=[...'4567'].map(c=>c.repeat(44))
+const wif=require('./site/tokens/coins.json').find(c=>c.symbol==='WIF').mint
 const origin='https://launch.test'
 let run=0
 const load=page=>page.goto(origin+'/index/launchpad.html?quote=SOL&run='+(++run)+'#/launch')
@@ -30,7 +31,7 @@ export async function prepare(args){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
   const page=await browser.newPage({viewport:{width:1366,height:920},reducedMotion:'reduce',serviceWorkers:'block'})
-  const errors=[]
+  const errors=[],wifRequests=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.setDefaultTimeout(6000)
   await page.addInitScript(creator=>{
@@ -44,6 +45,7 @@ export async function prepare(args){
   await page.routeWebSocket('**/*',socket=>socket.close())
   await page.route('**/*',r=>{
     const u=new URL(r.request().url())
+    if(/\/wif\.webp$/i.test(u.pathname)||u.href.includes(wif))wifRequests.push(u.href)
     if(u.origin!==origin)return r.abort()
     const p=u.pathname
     if(p==='/index/project.json')return r.fulfill({json:{ca,api}})
@@ -68,6 +70,59 @@ export async function prepare(args){
   }
   const text=async (selector,match)=>page.locator(selector).filter({hasText:match}).waitFor()
   const click=selector=>page.locator(selector).click()
+  const canvas=page.locator('#launch .map canvas')
+  // Wait for the visible coin itself to change, independently of live HTML labels.
+  async function preview(previous='',color=''){
+    await canvas.scrollIntoViewIfNeeded()
+    const image=await page.waitForFunction(({previous,color})=>{
+      const source=document.querySelector('#launch .map canvas')
+      if(!source?.width||!source.height||!source.checkVisibility({opacityProperty:true,visibilityProperty:true}))return
+      const sample=document.createElement('canvas')
+      sample.width=128
+      sample.height=96
+      const ctx=sample.getContext('2d')
+      ctx.drawImage(source,0,0,128,96)
+      const {data}=ctx.getImageData(0,0,128,96)
+      if(new Set(new Uint32Array(data.buffer)).size<2)return
+      let pink=0,lime=0
+      for(let i=0;i<data.length;i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2]
+        if(data[i+3]<180)continue
+        if(r>180&&g<90&&b>150)pink++
+        if(g>180&&r<90&&b<90)lime++
+      }
+      if(color==='pink'&&(pink<50||lime>10))return
+      if(color==='lime'&&(lime<50||pink>10))return
+      if(color==='removed'&&(pink>10||lime>10))return
+      const result=sample.toDataURL()
+      if(result!==previous)return result
+    },{previous,color})
+    const value=await image.jsonValue()
+    await image.dispose()
+    return value
+  }
+  const identity=async(name,symbol)=>{
+    await page.fill('#issue [name=name]',name)
+    await page.fill('#issue [name=symbol]',symbol)
+    await text('#project-name',name)
+    await text('#project-symbol','$'+symbol.toUpperCase())
+    assert.equal(await page.innerText('#project-name'),name)
+    assert.equal(await page.innerText('#project-symbol'),'$'+symbol.toUpperCase())
+  }
+  // Small, in-memory PNG fixtures with colors absent from the default pair.
+  const logo=async color=>{
+    const encoded=await page.evaluate(fill=>{
+      const c=document.createElement('canvas'),ctx=c.getContext('2d')
+      c.width=96;c.height=64
+      ctx.fillStyle=fill
+      ctx.fillRect(0,0,c.width,c.height)
+      return c.toDataURL().split(',')[1]
+    },color==='pink'?'#ff00ee':'#00ff00')
+    await page.setInputFiles('#issue [name=image]',{name:color+'.png',mimeType:'image/png',buffer:Buffer.from(encoded,'base64')})
+    const image=page.locator('#issue .artwork img')
+    await image.waitFor()
+    await image.evaluate(img=>img.decode())
+  }
   const next=async()=>{
     await page.fill('#issue [name=name]','Moon Cat')
     await page.fill('#issue [name=symbol]','CATS')
@@ -91,10 +146,17 @@ export async function prepare(args){
     await page.setViewportSize({width,height:900})
     await load(page)
     await page.waitForSelector('#submit-launch:enabled')
-    assert.equal(await page.locator('#launch select, .asset-option, .moon, #asset-query, .map a, .map button').count(),0)
+    assert.equal(await page.locator('#launch select, .asset-option, .moon, #asset-query, .map :is(a,button,[tabindex],.ring,.orbit,.trail,.guide), #center-token, .quote-token').count(),0)
+    assert.doesNotMatch(await page.textContent('#launch'),/\bWIF\b|dogwifhat/i)
+    await canvas.waitFor()
+    assert.equal(await canvas.count(),1)
+    await page.evaluate(()=>document.fonts.ready)
+    const original=await preview()
     await shot('details-'+width)
-    await page.fill('#issue [name=name]','W'.repeat(32))
-    await page.fill('#issue [name=symbol]','W'.repeat(13))
+    await identity('Moon Cat','cats')
+    const entered=await preview(original)
+    await identity('W'.repeat(32),'W'.repeat(13))
+    await preview(entered)
     await fit()
     await next()
     await text('#quote-note','pending')
@@ -160,10 +222,21 @@ export async function prepare(args){
   upload=true
   await load(page)
   await page.waitForSelector('#submit-launch:enabled')
-  await page.fill('#issue [name=name]','Moon Cat')
-  await page.fill('#issue [name=symbol]','CATS')
-  await page.setInputFiles('#issue [name=image]',join(__dirname,'site','tokens','wif.webp'))
+  const placeholderName=await page.innerText('#project-name')
+  const placeholderSymbol=await page.innerText('#project-symbol')
+  await identity('Moon Cat','CATS')
+  const initial=await preview()
+  await logo('pink')
+  const pink=await preview(initial,'pink')
+  await logo('lime')
+  const lime=await preview(pink,'lime')
+  await click('#remove-image')
+  await page.locator('#issue .artwork img').waitFor({state:'hidden'})
+  const cleared=await preview(lime,'removed')
+  await logo('pink')
+  await preview(cleared,'pink')
   await click('#submit-launch')
+  await text('#quote','$CATS / $MEMAQ')
   await text('#quote-mint',quote)
   assert.equal(await page.isHidden('#manual'),true)
   await launch()
@@ -172,17 +245,23 @@ export async function prepare(args){
   const launchHref='./?pair='+mint+'#launches'
   assert.equal(await page.getAttribute('#launch-result a[href$="#launches"]','href'),launchHref)
   assert.equal(await page.evaluate(()=>window.prepared.quoteMint),quote)
+  assert.equal(await page.evaluate(()=>window.prepared.symbol),'CATS')
+  assert.equal(await page.evaluate(()=>window.prepared.name),'Moon Cat')
   assert.equal(await page.evaluate(()=>window.prepared.uri),origin+'/api/media/mooncat.json')
   assert.equal(await page.evaluate(()=>window.checks),4)
   assert.ok(posted>=2)
   assert.ok(await page.isHidden('#submit-launch'))
   await click('#new-launch')
   assert.equal(await page.inputValue('#issue [name=name]'),'')
+  await preview('','removed')
+  assert.equal(await page.innerText('#project-name'),placeholderName)
+  assert.equal(await page.innerText('#project-symbol'),placeholderSymbol)
   await fit()
   await page.goto(origin+'/index/launchpad.html#/index/'+mint)
   await page.waitForSelector('#review a[href$="#launches"]')
   assert.equal(await page.getAttribute('#review a[href$="#launches"]','href'),launchHref)
   assert.deepEqual(errors,[])
-  console.log('Fixed MEMAQ pair, pending state, API and Pump guards, saved launch, registration, Docs and builder passed')
+  assert.deepEqual(wifRequests,[])
+  console.log('Live coin preview, logo replacement, fixed MEMAQ pair, pending state, API and Pump guards, saved launch, registration, Docs and builder passed')
  }finally{await browser.close()}
 })()

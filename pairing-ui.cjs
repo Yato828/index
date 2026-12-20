@@ -6,10 +6,11 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,join(pro
 // Separate the verified fixtures from the decorative, unpaired sky coins.
 const [quote,pool,...mints]=[...'23456789A'].map(char=>char.repeat(44))
 const [token,other,third]=mints
-const external='B'.repeat(44),unpaired='C'.repeat(44)
+// WIF is allowed as a labelled illustration, never as a selectable or listed launch.
+const external=require('./site/tokens/coins.json').find(c=>c.symbol==='WIF').mint,unpaired='C'.repeat(44)
 const launches=mints.map((mint,i)=>({mint,launched:1,paired:1,symbol:'NEW'+i,name:i?'Coin '+i:'New coin',seen:10-i}))
 launches[0].market={cap:100000,start:50000,weight:2}
-const excluded=[{mint:external,launched:0,paired:1,name:'External pair'},
+const excluded=[{mint:external,launched:0,paired:1,name:'External pair',symbol:'WIF'},
   {mint:unpaired,launched:1,paired:0,name:'Unpaired coin'}]
 const base='https://preview.test/index/'
 const api='https://registry.test'
@@ -63,15 +64,17 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
     assert.equal(await page.locator('#index,#ticker,.tape,.quote-item,#query,#market-caption,#list,.chart,#settings,#pager,a[href$="#index"],.launch-belt,.launch-window,.launch-group').count(),0)
     assert.equal(await page.locator('#pairs,#registry-list,#more-pairs,a[href$="#pairs"]').count(),0)
     assert.equal(await page.locator('#launches').count(),1)
+    assert.doesNotMatch(await page.textContent('#launches'),/\bWIF\b|dogwifhat/i)
+    assert.equal(await page.locator('a[href*="'+external+'"],[data-mint="'+external+'"],[title="'+external+'"]').count(),0)
     assert.doesNotMatch(await page.textContent('body'),/Index explorer|Explore all coins|Migration catalog|Sample market data|Verified \$MEMAQ pairs|active days|qualifying day|seven days|distinct UTC/i)
     assert.deepEqual(unrelated,[])
   }
   const shot=name=>page.screenshot({path:join(output,'memaq-home-'+name+'.png')})
   const center=async s=>{await page.locator(s).evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));await page.waitForTimeout(145)}
   const labels={
-    fund:[/your coin/i,/\$MEMAQ/i,/creator fees/i],
+    fund:[/\$WIF\b/i,/\$MEMAQ\b/i,/creator fees in \$MEMAQ/i],
     discover:[/\$50K/i,/\$100K/i,/2×/i,/fee weight/i],
-    earn:[/3 SOL/i,/2×/i,/\b1 SOL/i,/your wallet/i,/buyback budget/i]
+    earn:[/3 SOL round/i,/\b1 SOL/i,/your wallet/i,/buyback budget/i]
   }
   async function diagram(id){
     const figure=page.locator('#'+id+' + figure[aria-label]')
@@ -103,7 +106,11 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
     assert.deepEqual(view.clipped,[],context+' clipped SVG text')
     for(const label of labels[id])assert.match(view.caption,label,context+' · '+view.caption)
     assert.doesNotMatch(view.caption,/PumpSwap pool/i)
-    if(id==='earn')assert.equal(view.caption.match(/0\.50 SOL/gi)?.length,2,context)
+    if(id==='fund')assert.match(view.caption+' '+await page.innerText('#fund'),/\bexample\b/i,context)
+    if(id==='earn'){
+      assert.match(view.caption+' '+await page.innerText('#earn'),/2×/,context)
+      assert.equal(view.caption.match(/0\.50 SOL/gi)?.length,2,context)
+    }
     return view.image
   }
   await page.goto(base+'?pair='+token)
@@ -116,7 +123,8 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   assert.equal(await page.locator('#coinscape .float').count(),6)
   assert.equal(await page.locator('#coinscape :is(button,a,[tabindex]),[data-pair],#memaq-pair,.fund-pool').count(),0)
   assert.equal(await page.evaluate(()=>typeof window.openMemaqPair),'undefined')
-  assert.doesNotMatch(await page.locator('body').textContent(),/Raydium|WIF\s*\/\s*\$?MEMAQ|CPMM|Check pair|LP fee|Fee calculator/i)
+  assert.doesNotMatch(await page.locator('body').textContent(),/Raydium|CPMM|Check pair|LP fee|Fee calculator/i)
+  assert.equal(await page.locator('#fund + figure :is(a,button,[tabindex])').count(),0)
   for(const piece of await page.locator('#coinscape .float').all()){
     assert.equal(await piece.evaluate(el=>getComputedStyle(el).pointerEvents),'none')
     const b=await piece.boundingBox()
@@ -209,6 +217,7 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   await page.goto(base+'?pair='+external+'#launches')
   await page.waitForSelector('#launches .launch-empty')
   assert.equal(await cards.count(),0)
+  await noExplorer()
   history='offline'
   await page.reload()
   await page.waitForSelector('#launches .launch-empty:has-text("Launches unavailable")')
