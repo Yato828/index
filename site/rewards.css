@@ -90,7 +90,6 @@
 .your-mark{display:grid;place-items:center;background:linear-gradient(130deg,#67c9ff,#164de3);width:62px;height:62px;border:3px solid white;border-radius:50%;box-shadow:0 6px 20px #1359f52b}
 .your-mark svg{color:white;width:36px;height:36px;fill:white}
 #launches{padding-top:clamp(40px,5vw,72px)}
-#market-caption{color:var(--sub);font-size:15px;line-height:1.4;margin:0 0 20px;letter-spacing:-.015em}
 @media(max-width:760px){
  .waiver-strip{display:block;font-size:15px;padding:13px 8px}
  #pairing{padding-top:42px}
@@ -105,8 +104,8 @@
  .pitch h1{font-size:6.5vw}
 }
 
-.steps .example-split{margin:-10px 0 18px 48px;width:calc(100% - 48px);background:#ffffff8c;border-radius:14px;border-collapse:separate;border-spacing:0}
-.example-split :is(th,td){display:table-cell;padding:10px 8px;height:auto;width:auto;text-align:center;background:none;color:var(--ink);font:inherit}
+.steps .example-split{font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;margin:-10px 0 18px 48px;width:calc(100% - 48px);background:#ffffff8c;border-radius:14px;border-collapse:separate;border-spacing:0}
+.example-split :is(th,td){display:table-cell;padding:10px 8px;height:auto;width:auto;text-align:center;background:none;color:var(--ink);font:inherit;border-bottom:var(--line)}
 .example-split th{font-weight:740}
 .example-split tbody tr:last-child>*{color:#0b4acc;font-weight:800;border-bottom:0}
 @media(max-width:760px){.steps .example-split{width:100%;margin-left:0;font-size:14px}}

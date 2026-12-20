@@ -1,11 +1,11 @@
 import {config,registry,validMint} from './registry.mjs?v=11'
-import {showLaunches} from './history.mjs?v=10'
+import {showLaunches} from './history.mjs?v=11'
 
 const byId=id=>document.getElementById(id)
 const status=byId('registry-status'),list=byId('registry-list'),more=byId('more-pairs')
 const short=mint=>mint.slice(0,6)+'…'+mint.slice(-6)
 const requested=new URLSearchParams(location.search).get('pair')
-let generation=0,limit=8,registered=[],settings={ca:'',api:''}
+let generation=0,limit=8,registered=[]
 
 function node(tag,text){
   const el=document.createElement(tag)
@@ -34,10 +34,8 @@ function draw(){
   more.hidden=registered.length<=limit
 }
 function publish(cfg,rows){
-  settings=cfg
   registered=rows
   draw()
-  window.dispatchEvent(new CustomEvent('registry-coins',{detail:rows}))
   showLaunches(cfg,rows).catch(()=>{})
 }
 async function board(){
@@ -63,7 +61,7 @@ async function board(){
         if(!validMint(mint)||mint===cfg.ca||typeof complete!=='boolean')continue
         const address=complete&&pools.get(mint)?.address
         const venue=address?'PumpSwap pool':data.partial?'Last verified on Pump':complete?'Curve complete · Pool unverified':'Pump curve'
-        entries.set(mint,{mint,venue,address,symbol:launch.symbol||basket.get(mint)?.symbol,name:launch.name})
+        entries.set(mint,{mint,venue,address,symbol:launch.symbol,name:launch.name})
       }
       partial||=data.partial
       if(data.next&&(!validMint(data.next)||data.next<=after))throw Error('Invalid cursor')

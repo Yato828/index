@@ -8,7 +8,7 @@
   let phase=0,art,prepared=false,upload=false,published='',busy=false
   const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint'),retry=$('#check-quote')
   const registry=import('./registry.mjs?v=11')
-  const historyModule=import('./history.mjs?v=10')
+  const historyModule=import('./history.mjs?v=11')
   const pump=()=>import('./pump-bundle.js?v=11')
   let eligible=null,quoteVersion=0
 
