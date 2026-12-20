@@ -14,11 +14,9 @@
   document.body.prepend(notice)
 
   // On a static host there is no shared ledger. Show exactly what is offline.
-  import('./registry.mjs?v=10').then(async ({settings}) => {
-    const {api, ca} = await settings()
-    if (!api) message.textContent = ca
-      ? 'Launch registration, payouts, buybacks and refunds are offline.'
-      : 'Pairing, launch registration, payouts, buybacks and refunds aren’t live yet.'
+  import('./registry.mjs?v=11').then(async ({config}) => {
+    const {api, ca} = await config()
+    if (!api || !ca) message.textContent = 'Launches, payouts and buybacks aren’t live yet. Explore how they work below.'
   }).catch(() => {
     message.textContent = 'Feature status is unavailable. Check each action before signing.'
   })

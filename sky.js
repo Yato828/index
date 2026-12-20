@@ -141,8 +141,8 @@ const layout=[
   ['BONK',89,38,12.5,-.66,.50,-.23],
   ['POPCAT',23,78,8.9,-.45,.44,-.2],
   ['PENGU',76,80,9.6,.55,-.34,.18],
-  ['MEW',26,17,6.4,.48,.42,-.16],
-  ['WEN',74,15,6.2,-.61,-.41,.15]
+  ['MEW',21,15,6.4,.48,.42,-.16],
+  ['WEN',79,14,6.2,-.61,-.41,.15]
 ]
 function draw(t){
   frame=0
@@ -168,16 +168,6 @@ function draw(t){
     const motion=reduced.matches?0:1
     const entry=1-Math.min(1,Math.max(0,(time-burstStart-idx*.043)/1.24))
     const intro=reduced.matches?0:entry**3
-    // Each coin can be flicked out of its resting orbit. Substeps keep the
-    // spring stable even after a slow frame on mobile.
-    if(!p.drag){
-      for(let j=0;j<3;j++)for(const axis of [p.horizontal,p.vertical]){
-        const h=dt/3
-        axis.speed-=(axis.dist*112+axis.speed*12)*h
-        axis.dist+=axis.speed*h
-      }
-    }
-    p.hover+=((p.active&&!reduced.matches?1:0)-p.hover)*(1-Math.exp(-dt*10))
     // The entrance sweeps in from the sky.
     const side=idx%2===0?-1:1
     const dx=intro?side*stage.clientWidth*.28:0
@@ -186,13 +176,12 @@ function draw(t){
     const range=reducedSize.matches ? .62 : 1
     const x=range*(motion*8*cos(ph*.72)+mouse.u*parallax*19)+dx*intro-dy*arc
     const y=range*(motion*(9+idx*.6)*sin(ph)+mouse.v*parallax*14)+dy*intro-abs(dx)*arc*.85
-    const scale=1+p.hover*.14-.99*intro
-    const yaw=angle*(1-p.hover*.78)+motion*.15*sin(ph*.87)+mouse.u*parallax*.18+Math.sign(angle)*(-intro*PI*2)
-    const roll=bank*(1-p.hover*.56)+motion*.095*cos(ph*.77)
-    const inertia=p.horizontal.speed*.0025+p.horizontal.dist*.01
-    el.style.transform='translate3d('+(x+p.horizontal.dist)+'px,'+(y+p.vertical.dist)+'px,0) scale('+scale+')'
+    const scale=1-.99*intro
+    const yaw=angle+motion*.15*sin(ph*.87)+mouse.u*parallax*.18+Math.sign(angle)*(-intro*PI*2)
+    const roll=bank+motion*.095*cos(ph*.77)
+    el.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
     const shine=reduced.matches?0:Math.max(0,cos(time*1.25+idx*2.39))**46
-    coinFace(ctx,img,coin.symbol,yaw+inertia,roll+p.vertical.dist*.004,.5+sin(ph*.73)*.95+yaw,twist,shine)
+    coinFace(ctx,img,coin.symbol,yaw,roll,.5+sin(ph*.73)*.95+yaw,twist,shine)
   }
   if(!reduced.matches&&visible&&!document.hidden)start()
 }
@@ -217,50 +206,14 @@ await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)
   const img=new Image()
   img.src=coin.icon
   try{await img.decode()}catch{return}
-  const el=document.createElement('button')
+  const el=document.createElement('span')
   el.className='float f-'+symbol
   el.style.cssText='--x:'+left+'%;--y:'+top+'%;--size:'+size+'%'
-  el.setAttribute('aria-label',coin.name+' · $'+coin.symbol+' pair preview')
-  el.dataset.ticker='$'+coin.symbol
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=idx<2?440:280
   const ctx=canvas.getContext('2d')
   el.append(canvas)
-  const piece={el,idx,ctx,img,coin,angle,bank,twist,hover:0,active:false,
-    horizontal:{dist:0,speed:0},vertical:{dist:0,speed:0}}
-  let dragged=false
-  el.onpointerdown=e=>{
-    dragged=false
-    if(reduced.matches||e.button!==0||!e.isPrimary)return
-    el.setPointerCapture(e.pointerId)
-    piece.drag={x:e.clientX,y:e.clientY,last:e.timeStamp}
-  }
-  el.onpointermove=e=>{
-    const drag=piece.drag
-    if(!drag||!e.isPrimary)return
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(!dragged&&Math.hypot(dx,dy)<6)return
-    dragged=true
-    el.classList.add('grabbed')
-    const dt=Math.max(8,e.timeStamp-drag.last)
-    for(const [axis,delta] of [[piece.horizontal,dx],[piece.vertical,dy]]){
-      axis.dist=Math.max(-155,Math.min(155,axis.dist+delta))
-      axis.speed=Math.max(-920,Math.min(920,delta*1000/dt))
-    }
-    Object.assign(drag,{x:e.clientX,y:e.clientY,last:e.timeStamp})
-  }
-  el.onlostpointercapture=e=>{
-    if(piece.drag&&e.timeStamp-piece.drag.last>75)piece.horizontal.speed=piece.vertical.speed=0
-    el.classList.remove('grabbed')
-    piece.drag=null
-  }
-  el.onpointerenter=e=>{if(e.pointerType!=='touch')piece.active=true}
-  el.onpointerleave=()=>piece.active=false
-  el.onclick=e=>{
-    if(dragged&&e.detail)return
-    window.openMemaqPair(coin)
-  }
-  pieces.push(piece)
+  pieces.push({el,idx,ctx,img,coin,angle,bank,twist})
   stage.append(el)
   start()
 }))

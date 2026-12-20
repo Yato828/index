@@ -1,4 +1,4 @@
-import {validMint,request,config} from './registry.mjs?v=9'
+import {validMint,request,config} from './registry.mjs?v=11'
 
 let mediaOrigin, database
 function open(){
@@ -43,35 +43,36 @@ function local(item){
 }
 export async function beginLaunch(token){
   const cfg=await config()
-  if(!cfg.api)return
+  if(!cfg.api||!validMint(cfg.ca))return
   await request(cfg,'intent',{},{token},10000)
   return cfg
 }
 const pendingPrefix='memaq:pending:'
 export async function queueLaunch(cfg,token,signature){
-  if(!validMint(token)||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature))return
+  if(!cfg?.api||!validMint(cfg.ca)||!validMint(token)||token===cfg.ca||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature))return
   const key=pendingPrefix+token
   try{
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({signature,api:cfg.api,at:Date.now()}))
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({signature,api:cfg.api,ca:cfg.ca,at:Date.now()}))
   }catch{}
   const url=new URL(cfg.api+'/api/launch')
   url.searchParams.set('signature',signature)
+  url.searchParams.set('mint',cfg.ca)
   const response=await fetch(url,{method:'POST',credentials:'omit',keepalive:true,
     headers:{'Content-Type':'application/json'},body:JSON.stringify({token})})
   if(response.ok)try{localStorage.removeItem(key)}catch{}
 }
 function retrySubmissions(cfg){
-  if(!cfg.api)return
+  if(!cfg.api||!validMint(cfg.ca))return
   try{
     for(const key of Object.keys(localStorage).filter(k=>k.startsWith(pendingPrefix))){
-      const {signature,api,at}=JSON.parse(localStorage.getItem(key))
+      const {signature,api,ca,at}=JSON.parse(localStorage.getItem(key))
       if(!Number.isFinite(at)||Date.now()-at>86400000){localStorage.removeItem(key);continue}
-      if(api===cfg.api)queueLaunch(cfg,key.slice(pendingPrefix.length),signature).catch(()=>{})
+      if(api===cfg.api&&ca===cfg.ca)queueLaunch(cfg,key.slice(pendingPrefix.length),signature).catch(()=>{})
     }
   }catch{}
 }
 async function publish(cfg,row){
-  if(!cfg?.api||!row.signature||row.synced)return
+  if(!cfg?.api||!cfg.ca||row.launchQuote!==cfg.ca||!row.signature||row.synced)return
   await request(cfg,'launch',{signature:row.signature},{token:row.mint})
   try{localStorage.removeItem(pendingPrefix+row.mint)}catch{}
   await save([{quote:'',mint:row.mint,synced:true}])
@@ -79,26 +80,20 @@ async function publish(cfg,row){
 export async function saveLaunch(item,cfg){
   const row=local(item)
   await save([row]).catch(()=>{})
-  if(!cfg?.api||!row.signature)return false
+  if(!cfg?.api||!cfg.ca||row.launchQuote!==cfg.ca||!row.signature)return false
   for(const delay of [0,2500,6000]){
     if(delay)await new Promise(r=>setTimeout(r,delay))
     try{await publish(cfg,row);return true}catch{}
   }
   return false
 }
-export function savePairs(quote,rows){
-  return save(rows.filter(r=>validMint(r.token)&&r.token!==quote).map(r=>({
-    quote,mint:r.token,name:r.name,symbol:r.symbol,icon:validIcon(r.icon)?r.icon:null
-  }))).catch(()=>{})
-}
-
 let revision=0
 export async function showLaunches(cfg,live=[]){
   retrySubmissions(cfg)
   mediaOrigin=cfg.api
   const version=++revision
   const [{renderLaunches},saved,snapshot]=await Promise.all([
-    import('./launches.js?v=8'),records().catch(()=>[]),window.Market.snapshot,window.featured
+    import('./launches.js?v=9'),records().catch(()=>[]),window.Market.snapshot,window.featured
   ])
   if(version!==revision)return
   const market=new Map((snapshot.items||[]).map(c=>[c.mint,c]))
@@ -117,34 +112,31 @@ export async function showLaunches(cfg,live=[]){
       seen:Math.max(old?.seen||0,row.seen||0)})
   }
   const paint=()=>{if(version===revision)renderLaunches([...coins.values()].sort((a,b)=>b.seen-a.seen))}
+  // Local artwork can enrich a verified launch. A local record, a historical
+  // pool or a saved personal index alone cannot claim public membership.
+  const artwork=new Map()
   for(const row of saved){
-    if(row.quote&&row.quote!==cfg.ca)continue
-    add(row)
+    if(!cfg.ca||!(row.quote===cfg.ca||row.launchQuote===cfg.ca))continue
+    if(!artwork.has(row.mint)||row.icon?.startsWith('data:'))artwork.set(row.mint,row)
     if(!row.quote&&row.signature&&!row.synced)publish(cfg,row).catch(()=>{})
   }
-  const legacy=[]
-  try{
-    for(const item of JSON.parse(localStorage.getItem('index:indices:v1')||'[]')){
-      if(!validMint(item?.launchMint))continue
-      const row=local(item)
-      add(row)
-      if(!saved.some(r=>!r.quote&&r.mint===row.mint))legacy.push(row)
-    }
-  }catch{}
-  save(legacy).catch(()=>{})
-  for(const coin of live)add({...coin,paired:true})
+  function verified(row){
+    const local=artwork.get(row.mint)
+    add({...row,icon:row.icon||local?.icon,name:row.name||local?.name,symbol:row.symbol||local?.symbol})
+  }
+  for(const coin of live)verified({...coin,paired:true})
   paint()
-  if(cfg.api)try{
+  if(cfg.api&&cfg.ca)try{
     let after
     do{
       const page=await request(cfg,'history',after?{after}:{})
       if(version!==revision)return
       const cache=[]
       for(const row of page.coins){
-        if(!validMint(row.mint))continue
-        add(row)
+        if(!validMint(row.mint)||!row.paired)continue
+        verified(row)
         const data={mint:row.mint,name:row.name,symbol:row.symbol,seen:row.seen,icon:validIcon(row.icon)?row.icon:null}
-        if(row.launched)cache.push({...data,quote:'',synced:true})
+        if(row.launched)cache.push({...data,quote:'',launchQuote:cfg.ca,synced:true})
         if(row.paired&&cfg.ca)cache.push({...data,quote:cfg.ca})
       }
       save(cache).catch(()=>{})

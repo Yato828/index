@@ -1,49 +1,69 @@
 const root = document.querySelector('#pairing')
 const steps = [...root.querySelectorAll('article')]
-function coin(name,x,y,r){
-  const brand = name==='MEMAQ'
-  const src = brand?'symbol.svg':'tokens/'+name+'.webp'
-  const size = brand?r*1.32:r*2
-  return `<g transform="translate(${x} ${y})"><g class="drift">
-    <circle r="${r+4}" fill="white" filter="url(#lift)"/>
-    <image href="${src}" x="${-size/2}" y="${-size/2}" width="${size}" height="${size}" style="clip-path:circle(50%)"/>
-    </g></g>`
+
+// Only the quote is a real coin. The star stands for the visitor’s new mint.
+function badge(x, brand = false) {
+  return `<g transform="translate(${x} 92)"><g class="drift">
+    <circle r="51" fill="white" filter="url(#lift)"/>
+    ${brand ? '<image href="symbol.svg" x="-33" y="-26" width="66" height="52"/>'
+      : '<circle r="46" fill="url(#mint-gloss)"/><use color="white" href="#star" x="-29" y="-29" width="58" height="58" fill="white"/>'}
+  </g></g>`
 }
-function route(d,delay=0,token=''){
-  const marker = token ? coin(token,0,0,15) : '<circle r="7" fill="#1359f5" stroke="white" stroke-width="3"/>'
-  return `<path d="${d}" class="rail"/><g>${marker}
-    <animateMotion path="${d}" dur="2.6s" begin="-${delay}s" repeatCount="indefinite"/></g>`
+function route(d,delay=0) {
+  return `<path d="${d}" class="rail"/><circle r="6" fill="#1359f5" stroke="white" stroke-width="3">
+    <animateMotion path="${d}" dur="2.4s" begin="-${delay}s" repeatCount="indefinite"/></circle>`
+}
+function stack(x,n,label) {
+  const top = 254 - 48*n
+  return `<g transform="translate(${x} 0)">
+    <text class="big" y="${top-38}">${n}×</text>
+    ${Array.from({length:n},(_,i)=>`<g class="layer" style="--delay:${(i+n)*.27}s">
+      <g transform="translate(0 ${206-i*48})">
+        <path d="M-64 0v27a64 18 0 0 0 128 0V0Z" fill="url(#rim)"/>
+        <ellipse rx="64" ry="18" fill="#f5fbff" stroke="#1359f5" stroke-width="3"/>
+        <ellipse rx="53" ry="12" fill="#d1e7ff"/>
+      </g></g>`).join('')}
+    <text y="307">${label}</text>
+  </g>`
 }
 const scenes = [
-  `${route('M96 98 C96 260 238 146 249 269',0,'wif')}
-   ${route('M444 98 C444 260 302 146 291 269',.7,'MEMAQ')}
-   ${coin('wif',96,90,42)}${coin('MEMAQ',444,90,42)}
-   <text x="96" y="30">$WIF</text><text x="444" y="30">$MEMAQ</text>
-   <ellipse cx="270" cy="294" rx="125" ry="41" class="ripple"/>
-   <path fill="#1359f5" d="M166 262v38a104 33 0 0 0 208 0v-38Z"/>
-   <ellipse cx="270" cy="262" rx="104" ry="33" fill="white" stroke="#1359f5" stroke-width="3"/>
-   <text x="270" y="316" fill="white">Raydium pool</text>`,
-  `<circle cx="270" cy="184" r="145" class="orbit"/>
-   ${[['wif',92,94],['bonk',448,94],['pengu',92,272],['popcat',448,272]].map(([name,x,y],i)=>
-      route('M270 184 Q'+x+' 184 '+x+' '+y,i*.6)+coin(name,x,y,38)+
-      `<text x="${x}" y="${y+73}">$${name.toUpperCase()}</text>`).join('')}
-   ${coin('MEMAQ',270,184,63)}
-   <text x="270" y="280">$MEMAQ</text>`,
-  `<g class="streams">${route('M68 107 Q68 184 270 184 T472 107',0,'MEMAQ')}
-   ${route('M472 107 Q472 44 270 44 T68 107',1,'wif')}
-   ${route('M270 184 V260')}</g>
-   ${coin('MEMAQ',68,107,41)}${coin('wif',472,107,41)}
-   <text x="270" y="100">Swap fee</text><text x="270" y="145" class="big">0.25%</text>
-   <rect x="50" y="238" width="440" height="110" rx="28" fill="#1359f5" filter="url(#lift)"/>
-   <path d="M270 257v72" stroke="white" opacity=".4"/>
-   <g fill="white"><text x="160" y="275">All LPs (84%)</text><text x="380" y="275">Your 10%</text>
-   <text x="160" y="322" class="big" >$21.00</text><text x="380" y="322" class="big" >$2.10</text></g>`
+  `<defs>
+     <filter id="lift" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1359f5" flood-opacity=".22"/></filter>
+     <linearGradient id="mint-gloss" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#67c9ff"/><stop offset="1" stop-color="#164de3"/></linearGradient>
+     <linearGradient id="rim"><stop stop-color="#0b45d9"/><stop offset=".5" stop-color="#2674ff"/><stop offset="1" stop-color="#0b45d9"/></linearGradient>
+   </defs>
+   ${route('M102 114 C102 226 270 149 270 240')}
+   ${route('M438 114 C438 226 270 149 270 240',.5)}
+   ${badge(102)}${badge(438,true)}
+   <text x="102" y="24">Your coin</text><text x="438" y="24">$MEMAQ</text>
+   <ellipse cx="270" cy="294" rx="126" ry="36" class="ripple"/>
+   <path fill="url(#rim)" d="M135 246v40a135 32 0 0 0 270 0v-40Z"/>
+   <ellipse cx="270" cy="246" rx="135" ry="32" fill="white" stroke="#1359f5" stroke-width="3"/>
+   <ellipse cx="270" cy="246" rx="107" ry="23" fill="#dcf1ff"/>
+   <text x="270" y="303" fill="white">PumpSwap pool</text>
+   <text x="270" y="358" class="subline">After migration</text>`,
+  `<text x="270" y="28">Your fee index weight</text>
+   ${stack(98,1,'Launch')}${stack(270,2,'1 day')}${stack(442,3,'2+ days')}
+   <text x="270" y="353" class="subline">Qualifying days in the last week</text>`,
+  `<text x="270" y="30">Example round · 3 SOL</text>
+   <g transform="translate(78 55)">
+     ${Array.from({length:6},(_,i)=>`<rect x="${i*65}" y="0" rx="8" width="59" height="22" fill="${i<3?'#1359f5':'white'}"/>`).join('')}
+   </g>
+   <text x="270" y="117" class="subline">Your 3× weight · 3 of 6 shares</text>
+   <text x="270" y="171" class="big">1.5 SOL</text>
+   ${route('M270 192 C270 228 146 202 146 261')}
+   ${route('M270 192 C270 228 394 202 394 261')}
+   <g filter="url(#lift)">
+    <rect x="25" y="251" width="490" height="108" rx="29" fill="#1359f5"/>
+    <path d="M270 271v68" stroke="white" opacity=".45"/>
+   </g>
+   <g fill="white">
+     <text x="146" y="291">Your wallet</text><text x="394" y="291">Buyback budget</text>
+     <text x="146" y="334" class="allocation">0.75 SOL</text><text x="394" y="334" class="allocation">0.75 SOL</text>
+   </g>`
 ]
 steps.forEach((step,i)=>{
-  const figure = step.querySelector('figure')
-  figure.innerHTML = `<svg viewBox="0 0 540 370" aria-hidden="true">
-    ${i===0?'<defs><filter id="lift" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1359f5" flood-opacity=".22"/></filter></defs>':''}
-    ${scenes[i]}</svg>`
+  step.querySelector('figure').innerHTML = `<svg viewBox="0 0 540 370" aria-hidden="true">${scenes[i]}</svg>`
 })
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')

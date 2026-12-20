@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Launchpad · MEMAQ</title>
-<meta name="description" content="Create a Solana token on pump.fun and build a personal watchlist with MEMAQ.">
+<meta name="description" content="Pair your Solana coin with $MEMAQ on Pump. Keep your own creator fees and qualify for SOL payouts and buybacks in funded rounds.">
 <link rel="icon" type="image/png" href="avatar.png?v=3">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css?v=183acab882">
 <link rel="stylesheet" href="build.css?v=6">
-<link rel="stylesheet" href="launch.css?v=6">
-<link rel="stylesheet" href="launch-brand.css?v=6">
-<link rel="stylesheet" href="rewards.css?v=1">
+<link rel="stylesheet" href="launch.css?v=7">
+<link rel="stylesheet" href="launch-brand.css?v=7">
+<link rel="stylesheet" href="rewards.css?v=3">
 <link rel="stylesheet" href="notice.css">
 </head>
 <body>
-<script src="notice.js"></script>
+<script src="notice.js?v=2"></script>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol viewBox="0 0 24 24" id="plus"><path d="M12 3v18M3 12h18"/></symbol>
 <symbol viewBox="0 0 24 24" id="cross"><path d="m6 6 12 12M6 18 18 6"/></symbol>
@@ -43,33 +43,49 @@
   </aside>
   <article>
     <section>
-      <h2>How a coin enters MEMAQ</h2>
-      <p>On <a href="./#pairs">the pairs board</a>, look up a Solana mint. A match requires a Pump curve created against the official $MEMAQ mint or a Raydium CPMM pool with both reserves funded. Anyone can create a pool. A match says nothing about the project’s safety or who owns liquidity.</p>
-      <p>Choose $MEMAQ at launch for a native Pump pair. Pump verifies the quote token before signing. An existing coin keeps its original quote and can have a separate pool. Setting up a Raydium pool requires both tokens, a starting price, fees and a separate wallet signature. Review the simulated pool creation in MEMAQ or use Raydium directly.</p>
-      <p>Explorer weights show each coin’s share of the combined market cap. The explorer labels sample coins and leaves weights blank when data is missing. Check the full token addresses and live reserves before trading.</p>
-      <p>Listing alone pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss.</p>
+      <h2>Why pair with $MEMAQ?</h2>
+      <p>Your coin can earn creator fees in <b>$MEMAQ</b> from its own trades. You keep those fees. Joining the fee index also gives your project a share of a separate SOL budget in each funded round.</p>
+      <p>Launch your coin here with <b>Your coin / $MEMAQ</b>. Trading starts on the Pump bonding curve. After graduation and migration, the pair trades in its official PumpSwap pool. You can qualify for the index before graduation.</p>
+      <p>We verify the original pair and creator on Solana. Creating a second pool later, holding $MEMAQ or adding a coin to a personal index cannot qualify a launch. You can check verified pairs on the <a href="./#pairs">pairs board</a>.</p>
     </section>
     <section>
-      <h2>Creator payouts and buybacks</h2>
-      <p>MEMAQ charges no service fee for the first 100 verified launches in SOL or $MEMAQ. You pay network fees and account rent upfront. Standard launches costing up to 0.05 SOL qualify for sponsor review. Refunds require an active sponsor and approval. Extra instructions, initial purchases and pool costs are excluded.</p>
-      <p>To qualify for a funded round, launch here on Pump with <b>Your coin / $MEMAQ</b> selected. MEMAQ verifies the creator and original pair on Solana. Adding a pool later won’t change your launch pair.</p>
-      <p>Your own creator fees stay with you. Each funded round distributes 30% of verified SOL creator fees collected from the $MEMAQ Pump bonding curve or its canonical PumpSwap pool. The fee index gives each verified launch a base weight of 1×. In the seven days before collection, each UTC day with a verified swap that generated creator fees on your Pump curve or its PumpSwap pool adds 1×, up to 3× total. We count fee events on Pump and standard PumpSwap v2 buys and sells in the canonical pool. Older AMM instructions and standalone multi-hop swaps do not qualify. Trades signed by your launch wallet, the $MEMAQ creator, the treasury or the sponsor are excluded.</p>
-      <p>Divide your weight by the total weight of eligible launches and multiply by the funded budget. The treasury allocates half to your creator wallet in SOL and reserves half to buy your coin. Both operations need treasury approval. Buybacks also require liquidity. The purchased tokens stay in the treasury.</p>
-      <p>Each round covers verified launches that took place before fee collection. Your personal index, its market cap reading and the weights in the explorer have no effect on rewards. No payout, purchase, price increase or profit is guaranteed.</p>
-      <p><a href="./#rewards">See an example and check the latest round</a></p>
-    </section>
-    <section>
-      <h2>Launching a coin</h2>
+      <h2>How your share grows</h2>
+      <p>Each funded round uses <b>30% of the SOL creator fees collected on $MEMAQ</b> from its own Pump curve or official PumpSwap pool. Activity on your coin sets your share of that budget.</p>
       <ol>
-        <li>Choose a name and ticker. Add a description and optional links. Uploading to MEMAQ publishes your logo and metadata before signing. A local preview stays in your browser until you publish it.</li>
-        <li>Choose one to five Solana tokens to follow. Check their mint addresses, since different tokens can share the same ticker.</li>
-        <li>If asked for a metadata URI, host your logo publicly, paste its URL and download the metadata JSON. Publish that file and enter its URI. If you already have a public metadata file, use its URI directly.</li>
-        <li>Review the wallet request. Signing creates a permanent token on Solana mainnet through pump.fun, with no initial purchase. Network fees and rent apply.</li>
+        <li><b>1×</b> for a verified launch through MEMAQ before the fees are collected.</li>
+        <li><b>2×</b> when another wallet makes a qualifying trade on one day in the previous seven days.</li>
+        <li><b>3×</b> when qualifying trades happen on two or more separate days in that window.</li>
+      </ol>
+      <p>We count UTC dates in the seven days before collection. Each qualifying trade must generate a creator fee on your Pump curve or be a standard PumpSwap v2 buy or sell that generates a creator fee in your official pool. Older AMM instructions, standalone multi-hop swaps and trades signed by your launch wallet, the $MEMAQ creator, treasury or sponsor are excluded.</p>
+      <p>Your weight divided by all eligible weights gives your share. A 3× project gets three times the share of a 1× project in the same round. The total depends on the funds deposited and the other projects in the round.</p>
+    </section>
+    <section>
+      <h2>Half for you, half for buybacks</h2>
+      <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees and the treasury funds a <b>3 SOL</b> round. Three eligible launches have weights of 1×, 2× and 3×. With 3× you get three of the six shares, or <b>1.5 SOL</b> for your project.</p>
+      <p>In this example, <b>0.75 SOL</b> goes to your creator wallet and <b>0.75 SOL</b> is reserved to buy your coin. You keep your own creator fees on top. The treasury holds the tokens it buys.</p>
+      <p>The treasury must approve each payout and purchase. Buybacks also need liquidity. A budget alone does not guarantee a transfer, buyback, price increase or profit. Check the <a href="rewards.html">round history</a> for on-chain receipts.</p>
+    </section>
+    <section>
+      <h2>Launch costs and the first 100</h2>
+      <p>MEMAQ waives its service fee for the first 100 verified launches. You pay network fees and account rent upfront. Standard launches costing up to 0.05 SOL qualify for sponsor review during those first 100. A refund requires an active sponsor and approval. Extra instructions, initial purchases and pool costs are excluded.</p>
+      <p>See <a href="https://solana.pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">Pump’s fee schedule ↗</a> for the fees that apply when people trade your coin.</p>
+    </section>
+    <section>
+      <h2>Launch your pair</h2>
+      <ol>
+        <li>Name your coin and choose a ticker. Add your logo, description and optional links. You can preview your pair even while launches are unavailable.</li>
+        <li>Check the official $MEMAQ address. The launch requires a connected MEMAQ registry and a quote mint supported by Pump. The pair is fixed at creation.</li>
+        <li>If you upload a logo to MEMAQ, the site publishes it and your metadata before signing. For manual hosting, use an existing public metadata URI or enter a public logo URL, download the JSON and host it to get a URI.</li>
+        <li>Check your wallet request. Signing creates your coin permanently on Solana mainnet with no initial purchase. MEMAQ submits the confirmed launch for verification.</li>
       </ol>
     </section>
     <section>
+      <h2>How the two prices work together</h2>
+      <p>To express your coin’s price in SOL, multiply its price in $MEMAQ by the SOL price of one $MEMAQ. If each price rises 10%, your coin’s implied SOL value rises 21% before fees and slippage. Two 10% declines reduce it by 19%. This price relationship never multiplies the size of a funded round.</p>
+    </section>
+    <section>
       <h2>Personal indices</h2>
-      <p>You can also <a href="#/build">build an index without launching a token</a>. To model a scenario, divide each token’s hypothetical market cap by its starting cap, then multiply the ratios. Each token starts at 1×.</p>
+      <p>You can <a href="#/build">track up to five tokens in a personal index</a>. This separate tool has no effect on your trading pair or reward weight. To model a scenario, divide each token’s hypothetical market cap by its starting cap, then multiply the ratios. Each token starts at 1×.</p>
       <p>For example, if one token doubles and another falls by half, the result is 2 × 0.5 = 1×. These scenarios use your inputs. They do not track live returns or confer ownership of any underlying token.</p>
       <p>When you save an index, we request market caps by mint from Jupiter. The first complete set is the 1× baseline. Reopening it compares each latest available quote with that baseline. Missing data leaves the reading blank. This metric does not measure portfolio returns.</p>
       <p>Use <button data-open="saved">My indices</button> to reopen your scenarios in this browser. Clearing site data can erase these records. Any tokens launched on Solana remain on the network.</p>
@@ -84,13 +100,13 @@
 <main id="launch" hidden>
   <section class="launch-copy">
     <div class="steps" aria-label="Launch progress">
-      <button data-phase="0">Coin details</button><i></i><button data-phase="1">Personal index</button>
+      <button data-phase="0">Coin details</button><i></i><button data-phase="1">Review pair</button>
 
     </div>
     <form id="issue" autocomplete="off" novalidate>
       <section class="phase">
-        <h1>Launch a coin</h1>
-        <p class="intro">Create a coin on pump.fun. A verified $MEMAQ pair gives your launch 1× weight in the fee index for SOL payouts and buybacks. <a class="reward-link" href="./#rewards" target="_blank" rel="noopener">See how it works</a></p>
+        <h1>Launch your pair</h1>
+        <p class="intro">Keep your coin’s creator fees in <b>$MEMAQ</b>. Each funded round shares <b>30% of $MEMAQ’s collected SOL creator fees</b> across the index. Half your share goes to you, half to your coin’s buyback budget. <a class="reward-link" href="./#earn" target="_blank" rel="noopener">See the numbers ↗</a></p>
         <p class="reward-waiver"><strong>No MEMAQ service fee for the first 100 verified launches.</strong> Network fees and rent apply. <span data-reward-slots></span></p>
         <div class="identity-grid">
           <label class="artwork"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="Logo">
@@ -109,48 +125,40 @@
         </div>
       </section>
       <section class="phase" hidden>
-        <h1>Pick your coins</h1>
-        <p class="explain">Choose one to five tokens to track in this browser. Each starts at 1× in your personal index.</p>
-        <p class="explain">Quotes are snapshots and may be out of date.</p>
-        <div class="row"><b id="amount">0 of 5</b><button type="button" id="cats">Try Cat Season ↗</button></div>
-        <div id="members"></div>
-        <input type="search" id="asset-query" placeholder="Search name, ticker or mint address" aria-label="Search Solana tokens">
-        <div id="asset-options"></div>
+        <h1>Review your pair</h1>
+        <p class="intro">Your coin starts on the Pump bonding curve. After graduation and migration, the same pair trades on PumpSwap.</p>
+        <div class="quote-box">
+          <strong id="quote">Your coin / $MEMAQ</strong>
+          <p id="quote-note" role="status">Checking $MEMAQ availability…</p>
+          <a id="quote-mint" target="_blank" rel="noopener noreferrer" hidden></a>
+          <button type="button" id="check-quote" hidden>Check again</button>
+        </div>
+        <p class="reward-eligibility"><b data-reward-badge>Checking rewards</b> · Verified launches start at 1× weight. Qualifying trades on two separate days in the seven days before collection raise your weight to 3×. <a class="reward-link" href="#/docs">Read the rules</a></p>
         <div id="manual" hidden>
           <p class="explain">Already have public metadata? Enter its URI below. Otherwise, host your logo, paste its URL and download the JSON. Publish that file to get a metadata URI.</p>
           <label>Public logo URL<input name="art" placeholder="https://… or ipfs://…"></label>
           <button type="button" id="download">Download metadata.json ↓</button>
           <label>Published metadata URI<input name="uri" maxlength="200" placeholder="https://… or ipfs://…"></label>
         </div>
-        <div class="quote-box">
-          <label for="quote">Trading pair</label>
-          <select id="quote" name="quote" aria-describedby="quote-note">
-            <option value="sol">Your coin / SOL</option>
-            <option value="memaq" disabled>Your coin / $MEMAQ</option>
-          </select>
-          <p id="quote-note" role="status">Checking $MEMAQ availability…</p>
-          <p class="reward-eligibility"><b data-reward-badge>Checking rewards</b>. Choose $MEMAQ at launch to enter the fee index. SOL launches are excluded. <a class="reward-link" href="./#rewards" target="_blank" rel="noopener">Rewards and eligibility</a></p>
-          <a id="quote-mint" target="_blank" rel="noopener noreferrer" hidden></a>
-        </div>
         <p class="explain" id="storage-note"></p>
         <p class="explain">Solana mainnet · No initial buy. Fees and rent apply. Signing creates your token permanently.</p>
       </section>
       <p id="launch-result" role="status"></p>
-      <div class="launch-actions"><button class="primary" id="submit-launch">Choose tokens →</button><button type="button" id="phase-back" hidden>Back</button><button type="button" id="new-launch" hidden>Launch another coin</button></div>
+      <div class="launch-actions"><button class="primary" id="submit-launch" disabled>Review pair →</button><button type="button" id="phase-back" hidden>Back</button><button type="button" id="new-launch" hidden>Launch another coin</button></div>
     </form>
   </section>
-  <aside class="constellation" aria-label="Token preview">
-    <div class="map">
-      <svg viewBox="-250 -250 500 500" aria-hidden="true">
+  <aside class="constellation" aria-label="Pair preview">
+    <div class="map" aria-hidden="true">
+      <svg viewBox="-250 -250 500 500">
         <circle r="195" class="guide"/><circle r="144" class="guide"/>
       </svg>
-      <div id="center-token"><img src="avatar.png?v=3" alt=""><strong></strong></div>
-      <div id="satellite-tokens"></div>
+      <div id="center-token"><img alt="" hidden><strong>$</strong></div>
+      <div class="quote-token"><img src="avatar.png?v=3" alt=""></div>
     </div>
-    <div>
-      <div class="project-label"><strong id="project-name">Your token</strong><span id="project-symbol">$TICKER</span></div>
-      <div class="preview-note"><span id="preview-caption">Sample coins</span>
-      </div>
+    <div class="pair-label">
+      <strong id="project-name">Your coin</strong>
+      <div class="project-label"><span id="project-symbol">$TICKER</span> / $MEMAQ</div>
+      <p class="preview-note">Pump curve → PumpSwap after migration</p>
     </div>
   </aside>
 </main>
@@ -216,10 +224,10 @@
   checkRoute()
   window.addEventListener('hashchange',checkRoute)
 </script>
-<script src="build.js?v=6"></script>
+<script src="build.js?v=7"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=11"></script>
-<script type="module" src="rewards.mjs?v=2"></script>
+<script src="launch.js?v=12"></script>
+<script type="module" src="rewards.mjs?v=3"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

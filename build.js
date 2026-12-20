@@ -293,7 +293,7 @@ const Composer = (() => {
       (model.ticker?' &nbsp; / &nbsp; $'+esc(model.ticker):'')+'</p><h1 id="saved-title">'+esc(model.name)+'</h1>'+
       (model.thesis?'<p class="story">'+esc(model.thesis)+'</p>':'')+
       '<div id="saved-tokens"></div><div id="market-reading" role="status"></div>'+
-      '<p class="note">'+(launched?'<a href="https://pump.fun/coin/'+model.launchMint+'" target="_blank" rel="noopener">View launched token ↗</a> · <a href="./?pair='+model.launchMint+'#pairs">Check $MEMAQ pair →</a>':'Saved in this browser. Remix the index to save a new scenario.')+'</p>'+
+      '<p class="note">'+(launched?'<a href="https://pump.fun/coin/'+model.launchMint+'" target="_blank" rel="noopener">View launched token ↗</a> · <a href="./?pair='+model.launchMint+'#pairs">View verified pairs →</a>':'Saved in this browser. Remix the index to save a new scenario.')+'</p>'+
       '<div class="ctas"><button id="approve" class="primary">Remix index</button><button id="back-edit" class="quiet">My indices</button></div>'
     for(const token of model.tokens){
       const line=el('div','row lined')

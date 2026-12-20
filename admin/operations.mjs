@@ -1,5 +1,5 @@
-import {config,request} from '../registry.mjs?v=10'
-import {proof,showRound,sol,el,short} from '../rounds.mjs?v=2'
+import {config,request} from '../registry.mjs?v=11'
+import {proof,showRound,sol,el,short} from '../rounds.mjs?v=3'
 
 const $=id=>document.getElementById(id)
 const list=$('round-list'),source=$('source'),deposit=$('deposit-id'),fieldset=$('commands')
@@ -51,7 +51,7 @@ async function current(key){
 }
 
 async function transfer(from,to,amount,beforeBroadcast,onSent){
-  const {solana}=await import('../cpmm-bundle.js?v=3')
+  const {solana}=await import('../solana-bundle.js?v=3')
   const {PublicKey,Connection,SystemProgram,Transaction,submitSigned,encodeSignature}=solana
   const conn=new Connection('https://solana-rpc.publicnode.com','confirmed')
   check(await conn.getGenesisHash()==='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d','Expected Solana mainnet.')
@@ -92,7 +92,7 @@ function control(cell,row,kind){
         await current(treasury)
         if(isBuy){
           report('Checking Jupiter route and balance changes…')
-          const {prepareBuyback}=await import('../buyback.mjs')
+          const {prepareBuyback}=await import('../buyback.mjs?v=2')
           const quote=await prepareBuyback({treasury,token:row.token,lamports:row.buybackLamports})
           const amount=raw=>{
             const text=raw.padStart(quote.decimals+1,'0')
@@ -181,7 +181,7 @@ $('collect').onclick=run(async()=>{
   const amm=$('venue').value==='amm'
   const detail=amm?'PumpSwap pool (unwrap WSOL to SOL)':'Pump curve (SOL)'
   check(confirm('Sweep accrued fees for '+cfg.ca+' on the '+detail+' and collect the whole creator vault to '+creator+'? No treasury transfer yet.'),'Canceled.')
-  const pump=await import('../pump-bundle.js?v=9')
+  const pump=await import('../pump-bundle.js?v=11')
   const collect=amm?pump.collectPoolFees:pump.collectMainFees
   await collect({creator,mint:cfg.ca,sign:tx=>GodWallet.sign(tx,creator),
     beforeBroadcast:async signature=>{await current(creator);resetPreview();source.value=signature;deposit.value='';saveLocal()},
