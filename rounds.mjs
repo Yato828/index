@@ -73,7 +73,7 @@ async function start(){
   if(token&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(token))filter.value=token
   const cfg=await config()
   if(!cfg.api||!cfg.ca){
-    notice.textContent='No verified rounds to display. Each funded round includes a deposit receipt and a record of payments and buybacks.'
+    notice.textContent='No verified rounds to display.'
     return
   }
   let round,version=0

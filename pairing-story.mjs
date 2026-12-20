@@ -1,4 +1,4 @@
-import {coin,kitten,memaq,sol,wallet,links,buyback,plane,paint,shadow} from './story-art.mjs?v=1'
+import {coin,memaq,sol,wallet,links,plane,paint,shadow,ticket} from './story-art.mjs?v=2'
 
 const {PI,sin,cos}=Math
 const tau=PI*2
@@ -11,7 +11,7 @@ const bell=(x,mid,width)=>Math.exp(-(((x-mid)/width)**2))
 // All quantities stay in an SVG overlay so type stays sharp at every pixel
 // density. The canvas and text use the same coordinate system.
 const captions=[
-  `<text x="170" y="59">Your coin</text>
+  `<text x="170" y="59">$WIF <tspan class="legend">example</tspan></text>
    <text x="470" y="59">$MEMAQ</text>
    <text x="320" y="454" class="result">Creator fees in <tspan fill="#0b4dd9">$MEMAQ</tspan></text>`,
   `<g text-anchor="start">
@@ -22,14 +22,29 @@ const captions=[
    <text x="97" y="447" class="legend">Start</text>
    <text x="497" y="68" class="result cap">$100K</text>
    <text x="497" y="102" class="legend">Market cap</text>`,
-  `<text x="320" y="59" class="result">3 SOL round</text>
-   <text x="320" y="238" class="legend">2× weight</text>
-   <text x="320" y="298" class="share">1 SOL</text>
-   <text x="154" y="412" class="legend">Your wallet</text>
-   <text x="154" y="457" class="amount">0.50 SOL</text>
-   <text x="486" y="412" class="legend">Buyback budget</text>
-   <text x="486" y="457" class="amount">0.50 SOL</text>`
+  `<text x="320" y="59" class="legend">3 SOL round · 2 of 6 shares</text>
+   <text x="372" y="167" class="share">1 SOL</text>
+   <g class="stub">
+     <text y="6">Your wallet</text>
+     <text y="55" class="amount">0.50 SOL</text>
+   </g>
+   <g class="stub">
+     <text y="6">Buyback budget</text>
+     <text y="55" class="amount">0.50 SOL</text>
+   </g>`
 ]
+
+const photo=new Image()
+photo.src=new URL('./tokens/wif.webp',import.meta.url)
+function wif(c){
+  const size=Math.min(photo.naturalWidth,photo.naturalHeight)
+  if(size){
+    c.drawImage(photo,(photo.naturalWidth-size)/2,(photo.naturalHeight-size)/2,size,size,-91,-91,182,182)
+  }else{
+    c.fillStyle='#1647b2';c.font='800 54px "DM Sans"';c.textAlign='center'
+    c.fillText('WIF',0,18)
+  }
+}
 
 // The pair closes once per cycle. Each collection crosses the edge of the
 // pocket before the wallet settles back into position.
@@ -41,7 +56,6 @@ function pairing(c,t){
   const fee=(t*2+.015)%1
   const travel=unit(fee,.26,.84)
   const impact=bell(fee,.826,.052)
-  const blink=bell(t,.63,.018)
   const scale=1.04
   const roll=-.065-.055*impact
   const wx=320,wy=349
@@ -61,7 +75,7 @@ function pairing(c,t){
     const tilt=-side*(.42+.13*cos(phase+side)+.36*(1-joined))
     const bank=side*(.22+.08*sin(phase*2))
     shadow(c,x+2,y+26,111,85,.23)
-    coin(c,side===1 ? memaq : p=>kitten(p,blink),x,y,88,tilt,bank,.4+sin(phase+side),bell(t,side===1 ? .725 : .245,.035))
+    coin(c,side===1 ? memaq : wif,x,y,88,tilt,bank,.4+sin(phase+side),bell(t,side===1 ? .725 : .245,.035))
   }
 }
 
@@ -119,47 +133,29 @@ function flight(c,t,stage){
   stage.cap.setAttribute('opacity',opacity)
 }
 
-// 3 SOL is six 0.50 SOL units. Only the middle two belong to this launch.
-// One slips into the creator wallet, one is reserved for buying the coin.
-function distribution(c,t){
+// One allocation tears along the centre perforation. Labels move with the
+// two halves, and the joined ticket returns on the same beat each cycle.
+function distribution(c,t,stage){
   const phase=t*tau
-  const lift=bell(t,.215,.105)
-  const travel=ramp(t,.26,.68)
-  const refill=ramp(t,.78,.935)
-  const hit=bell(t,.664,.048)
-  const rowY=128
-  for(let i=0;i<6;i++){
-    const x=100+88*i
-    const own=i===2||i===3
-    const z=own?(travel>0?refill:1):1
-    if(own){
-      c.beginPath();c.arc(x,rowY,34,0,tau)
-      c.fillStyle='#4076c626';c.fill()
-      c.strokeStyle='#f5fcffaa';c.lineWidth=2;c.stroke()
-    }
-    if(z<.002)continue
+  const split=ramp(t,.24,.51)-ramp(t,.81,.985)
+  const pull=bell(t,.43,.077)
+  const lift=sin(phase)*4-7*bell(t,.235,.07)
+  const drift=sin(phase*2)
+  const turn=.29+.28*sin(phase-.65)
+  shadow(c,169,174,57,10,.18)
+  coin(c,sol,169,133+3*drift,46,turn,-.16+.08*sin(phase),phase,bell(t,.37,.055))
+  for(const [i,label] of stage.stubs.entries()){
+    const side=i===0?-1:1
+    const x=320+side*(123+26*split+7*pull)
+    const y=320+lift+side*(4+drift*3)*split
+    const angle=side*(.065*split+.042*pull)+.014*split*drift
+    shadow(c,x,y+93,177,47,.26)
     c.save()
-    if(!own)c.globalAlpha=.44-.16*lift
-    const y=rowY+(own?-9*lift:2*sin(phase+(i-2.5)*.65))
-    const radius=(own?38+lift*3:33)*z
-    const yaw=(i<3?1:-1)*(.14+(own ? .26*lift : .32)+.12*cos(phase+i))
-    coin(c,sol,x,y,radius,yaw,(i-2.5)*.07,phase)
+    c.translate(x,y);c.rotate(angle)
+    ticket(c,side,phase,split)
     c.restore()
+    label.setAttribute('transform','translate('+x+' '+y+') rotate('+(angle*180/PI)+')')
   }
-  const left=154,right=486,cy=317
-  function transfer(ctx,side){
-    if(travel<=0||travel>=1)return
-    const u=travel
-    const x=320+side*(44+122*ramp(u,.12,.68))
-    const y=rowY-8+209*u
-    const size=(41-11*ramp(u,0,.29))*(1-ramp(u,.81,1))
-    const tilt=side*(.39-.85*sin(PI*u))
-    coin(ctx,sol,x,y,size,tilt,side*(.035+.33*sin(PI*u)),phase)
-  }
-  const scale=.94,roll=-.055-.08*hit
-  wallet(c,left,cy,scale,roll,hit,pocket=>transfer(pocket,-1))
-  transfer(c,1)
-  buyback(c,right,cy-8,-.16+PI*ramp(t,.48,.87),phase,hit)
 }
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -171,8 +167,9 @@ const stages=[...root.querySelectorAll('article')].map((article,i)=>{
   const canvas=panel.querySelector('canvas')
   return {article,panel,chapter:article.querySelector('.chapter'),canvas,
     ctx:canvas.getContext('2d'),multiple:panel.querySelector('.multiple'),cap:panel.querySelector('.cap'),
-    draw:[pairing,flight,distribution][i],period:[6800,6200,6600][i],
-    poster:[.313,.73,.478][i],elapsed:0,visible:false}
+    stubs:panel.querySelectorAll('.stub'),
+    draw:[pairing,flight,distribution][i],period:[6800,6200,7200][i],
+    poster:[.313,.73,.635][i],elapsed:0,visible:false}
 })
 
 function render(stage,t){
@@ -251,8 +248,17 @@ document.addEventListener('visibilitychange',sync)
 selectScene()
 
 // Repeat the same pair beside the flywheel, without adding a fourth timeline.
-document.querySelectorAll('.cycle canvas').forEach((canvas,i)=>{
-  const c=canvas.getContext('2d')
-  c.scale(2.5,2.5)
-  coin(c,i ? memaq : kitten,36,36,33,i ? -.42 : .42,i ? .19 : -.19,.27)
-})
+function drawCycle(){
+  document.querySelectorAll('.cycle canvas').forEach((canvas,i)=>{
+    const c=canvas.getContext('2d')
+    c.setTransform(2.5,0,0,2.5,0,0)
+    c.clearRect(0,0,72,72)
+    coin(c,i ? memaq : wif,36,36,33,i ? -.42 : .42,i ? .19 : -.19,.27)
+  })
+}
+drawCycle()
+photo.decode().then(()=>{
+  const s=stages[0]
+  render(s,reduced.matches?s.poster:s.elapsed/s.period)
+  drawCycle()
+}).catch(()=>{}) // Keep the ticker if the artwork cannot be decoded.

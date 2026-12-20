@@ -37,10 +37,8 @@ nav [data-launch]:is(:hover,[aria-current=page]):after{transform:scaleX(1)}
 #launch-result a,#download{text-decoration:underline;text-underline-offset:4px}
 #download,#manual label{margin:16px 0}
 .constellation{position:sticky;top:8vh;align-self:center;text-align:center;max-width:660px;width:100%;margin:auto}
-.map{position:relative;aspect-ratio:1;isolation:isolate}
-.map>svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
-#center-token,.quote-token{position:absolute;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;overflow:hidden}
-#center-token img,.quote-token img{position:absolute;width:100%;height:100%;object-fit:cover}
+.map{position:relative;aspect-ratio:640 / 350;isolation:isolate}
+.map canvas{display:block;width:100%;height:100%}
 .pair-label{min-width:0;overflow-wrap:anywhere}
 .detail-entry{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:28% minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
 .detail-entry small{grid-column:2}

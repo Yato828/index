@@ -2,7 +2,7 @@
 // projected metal rim as the six hero coins.
 import {drawCoin} from './metal.mjs?v=1'
 
-const {sin,PI}=Math
+const {PI}=Math
 const paths=new Map()
 function ink(c,d,fill,line,width=1){
   let path=paths.get(d)
@@ -32,33 +32,6 @@ export function shadow(c,x,y,w,h,alpha=.25){
   c.restore()
 }
 
-// A newly launched coin gets its own character. No existing memecoin
-// is presented as a MEMAQ launch.
-export function kitten(c,blink=0){
-  const navy='#182039'
-  c.lineJoin=c.lineCap='round'
-  c.fillStyle=paint(c,0,-87,0,91,'#ffd064','#ff9f39')
-  c.fillRect(-93,-93,186,186)
-  ink(c,'M-59 98 Q-54 55 -36 44 L26 38 Q63 49 69 99Z','#fffbf0',navy,5)
-  ink(c,'M-49 58 Q-26 44 49 51 L36 71 L-4 83 L-48 69Z','#165cff',navy,4)
-  ink(c,'M-68 1 Q-65 -7 -62 -11 Q-65 -56 -55 -62 Q-49 -66 -22 -42 Q1 -48 24 -42 Q49 -67 57 -62 Q64 -56 62 -10 C85 34 52 60 -2 59 C-51 58 -85 36 -68 1Z','#fffbed',navy,5)
-  ink(c,'M-56 -22 Q-58 -43 -53 -51 L-34 -38 Q-48 -32 -56 -22 M35 -38 L54 -51 Q59 -41 56 -22 Q48 -33 35 -38','#ff9a8b')
-  ink(c,'M-59 33 Q-29 61 20 50 Q46 47 64 28 Q51 60 -12 56 Q-41 54 -59 33','#f5d8aa')
-  for(const s of [-1,1]){
-    c.save()
-    c.scale(s,1)
-    oval(c,45,20,12,7,'#ffafa2')
-    const open=s===1?1-blink:1
-    if(open>.16){
-      oval(c,29,3,9.5,14*open,navy)
-      oval(c,26,-1*open,3.3,3.4*open,'white')
-    }else ink(c,'M20 7 Q29 -4 39 6',null,navy,5)
-    ink(c,'M0 20 Q8 32 17 20 M56 11 L74 8 M57 18 L75 20',null,navy,4)
-    c.restore()
-  }
-  ink(c,'M-6 14 Q0 12 6 14 L0 20 Z',navy,navy,3)
-  oval(c,0,72,6,6,'#ffcd42')
-}
 export function memaq(c){
   c.fillStyle='#fcfeff';c.fillRect(-95,-95,190,190)
   c.translate(-62,-46)
@@ -153,17 +126,45 @@ export function plane(c,x,y,angle,scale){
   c.restore()
 }
 
-export function buyback(c,x,y,rotation,turn,shine){
-  shadow(c,x,y+67,85,13,.24)
+// A single punched ticket, drawn once per side with a mirrored cut edge.
+const half=new Path2D('M-98 -103 H107 A16 16 0 0 0 123 -87 V87 A16 16 0 0 0 107 103 H-98 Q-123 103 -123 78 V-78 Q-123 -103 -98 -103 Z')
+const engraving=new Path2D()
+for(let i=0;i<14;i++){
+  engraving.moveTo(-125,50+i*5)
+  engraving.bezierCurveTo(-50,135+i*2,35,30+i*8,125,93+i*2)
+}
+export function ticket(c,side,phase,split){
   c.save()
-  c.translate(x,y)
-  c.rotate(rotation)
-  for(let i=0;i<2;i++){
-    const line='M-61 -8 A62 62 0 0 1 52 -33'
-    ink(c,line,null,paint(c,-60,0,38,-40,'#78b4ff','#186bfd','#0646dc'),8)
-    ink(c,'M37 -27 L59 -22 L58 -46Z','#0848dc','#0848dc',3)
-    c.rotate(PI)
+  c.scale(-side,1)
+  c.save()
+  c.translate(0,4)
+  c.fillStyle='#14388f';c.fill(half)
+  c.restore()
+  c.clip(half)
+  c.fillStyle=paint(c,-30,-105,0,107,'#2e80ff','#135af6','#0943ce')
+  c.fill(half)
+  c.lineWidth=1.15;c.strokeStyle='#c7ecff4f'
+  c.stroke(engraving)
+  const sweep=-side*Math.cos(phase)*440
+  c.fillStyle=paint(c,sweep-150,-45,sweep+150,45,'#ffffff00','#d4f4ff25','#ffffff00')
+  c.fill(half)
+  c.lineWidth=3;c.strokeStyle='#daf2ff55'
+  c.stroke(half)
+  c.lineWidth=2;c.strokeStyle='#ffffffbd'
+  c.setLineDash([6,8])
+  const seam=122-9*split
+  c.beginPath();c.moveTo(seam,-74);c.lineTo(seam,74);c.stroke()
+  c.restore()
+  c.save()
+  c.translate(0,-53)
+  if(side<0){
+    ink(c,'M19 -10 H-16 Q-21 -10 -21 -15 Q-21 -19 -16 -20 L11 -24 Q15 -25 15 -21 V-10 M-21 -15 V12 Q-21 18 -14 18 H16 Q21 18 21 13 V-6 Q21 -10 17 -10 M21 -1 H11 A5 5 0 0 0 11 9 H21',null,'white',4)
+  }else{
+    c.rotate(split*.8-.4)
+    for(let i=0;i<2;i++){
+      ink(c,'M-20 -3 A20 20 0 0 1 16 -12 L19 -8 M19 -20 V-8 H7',null,'white',4)
+      c.rotate(PI)
+    }
   }
   c.restore()
-  coin(c,kitten,x,y,46,.32+.27*sin(turn),-.09,turn,shine)
 }

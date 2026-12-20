@@ -108,40 +108,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.a
 #submit-launch{min-width:190px}
 #manual{border-top:1px solid var(--line);padding:3px 0}
 #storage-note{font-weight:600;color:var(--ink)}
-.constellation{top:calc(5vh + 20px);align-self:start;margin:4vh auto 0}
-.map::before,.map::after{
-  content:"";position:absolute;inset:2%;border-radius:50%;border:1px solid #b1d9ff7a;pointer-events:none;z-index:-1;
-}
-.map::after{inset:24%;background:#ffffff50;border-color:#fff;animation:launch-halo 5s ease-in-out infinite}
-@keyframes launch-halo{50%{transform:scale(.91);opacity:.65}}
-.map .guide{stroke:#7db0f0;stroke-width:1.25;stroke-dasharray:none;animation:none}
-.map .guide+.guide{stroke:#91b7ea;stroke-dasharray:1.5 6;opacity:.85;animation:drift 80s linear infinite reverse}
-.map .guide,.map .trail{transform-origin:0 0}
-.map .trail{animation:drift var(--period) linear infinite;stroke:#5494fb;stroke-width:1.5;transform:rotate(var(--start))}
-.map .trail:last-child{animation-direction:reverse;stroke-width:1.15}
-.map .trail path{fill:#fff;stroke:#559afa;stroke-width:1.2;stroke-linejoin:round;filter:drop-shadow(0 0 5px #2578ff7a)}
-#center-token,.quote-token{
-  width:36%;top:32%;background:var(--blue);color:white;
-  border:5px solid white;box-shadow:0 20px 55px #1359f538,0 0 0 8px #ffffff6b;
-  text-align:center;animation:show-center .72s cubic-bezier(.16,.76,.18,1) backwards;
-}
-#center-token{left:17%;z-index:1;background:#e7f3ff;color:var(--blue);letter-spacing:-.065em;font-size:clamp(20px,2.6vw,42px)}
-#center-token strong{font-weight:850}
-#center-token:has(img[hidden]) strong{max-width:92%;line-height:1}
-.quote-token{right:17%;animation-delay:.1s}
-#center-token::after,.quote-token::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 28%,#ffffff36 45%,#ffffff64 51%,transparent 67%);
-  animation:coin-shine 7.5s ease-in-out infinite both;
-}
-.quote-token::after{animation-delay:.6s}
-@keyframes coin-shine{0%,62%{transform:translateX(-105%)}82%,100%{transform:translateX(105%)}}
+.constellation{top:max(6vh,calc(46vh - 180px));align-self:start;margin:clamp(48px,10vh,124px) auto 0}
+.map{margin-bottom:12px}
 #project-name{display:block;font-size:clamp(22px,2.35vw,32px);font-weight:800;letter-spacing:-.045em}
 .project-label{margin-top:4px;font-size:clamp(17px,1.7vw,22px);font-weight:750;letter-spacing:-.04em;color:var(--blue)}
 .preview-note{font-size:15px;color:var(--gray);margin-top:9px;letter-spacing:-.015em}
-@keyframes drift{to{rotate:360deg}}
 @keyframes show-copy{from{opacity:0;transform:translateY(12px)}}
-@keyframes show-center{from{opacity:0;transform:scale(.6) rotate(-20deg)}}
 #launch:not([hidden]){animation:none}
 #launch .launch-copy,#docs aside,#docs article,#builder .build-copy,.diagram-col,.pair-label{animation:show-copy .55s cubic-bezier(.2,.75,.18,1) both}
 #docs article,.diagram-col,.pair-label{animation-delay:.12s}
@@ -199,11 +171,8 @@ dialog::backdrop{background:rgb(8 22 45/.32)}
   #wallet-button{grid-area:1/2;font-size:14px;padding:0 14px;height:37px}
   header nav{margin:0;grid-area:2/1/3/-1;height:100%;border:0;justify-content:space-between;gap:8px;font-size:clamp(12px,3.4vw,15px)}
   #launch,#docs{grid-template-columns:minmax(0,1fr);gap:20px;padding:26px 0 40px;max-width:560px;margin:auto}
-  .constellation{margin:0;gap:18px}
-  .map{width:clamp(110px,35vw,160px)}
-  .map .guide{stroke-width:2.4}
-  #center-token,.quote-token{border:2px solid white;box-shadow:0 3px 10px #0846c725}
-  #center-token{font-size:clamp(8px,2.4vw,13px)}
+  .constellation{margin:0;gap:12px}
+  .map{width:min(44vw,201px);margin:0}
   #project-name{font-size:21px}
   .project-label{font-size:16px}
   .preview-note{font-size:13px}
@@ -227,8 +196,7 @@ dialog::backdrop{background:rgb(8 22 45/.32)}
   .steps button{gap:6px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  #center-token::after,.quote-token::after{display:none}
-  #launch *,#launch .map::after,body:has(:is(#launch,#docs):not([hidden]))::before{animation:none}
+  #launch *,body:has(:is(#launch,#docs):not([hidden]))::before{animation:none}
 }
 .quote-box{margin:20px 0 14px;padding:18px 20px;border-radius:20px;background:#eff6ff;display:grid;gap:9px}
 #quote{font-size:clamp(20px,2vw,26px);letter-spacing:-.035em;overflow-wrap:anywhere}

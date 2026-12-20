@@ -31,9 +31,10 @@
 }
 .chapters .legend{font-size:26px;font-weight:680;letter-spacing:-.036em;fill:#243d66}
 .chapters .result{font-size:35px;font-weight:820;letter-spacing:-.053em}
-.chapters .share{font-size:57px;font-weight:850;letter-spacing:-.065em}
+.chapters .stub{font-size:26px;font-weight:700;letter-spacing:-.035em;fill:white}
+.chapters .share{font-size:96px;font-weight:850;letter-spacing:-.065em}
 .chapters .multiple{font-size:99px;font-weight:835;letter-spacing:-.039em;font-variant-numeric:tabular-nums}
-.chapters .amount{font-size:40px;letter-spacing:-.056em;font-weight:840}
+.chapters .amount{font-size:43px;letter-spacing:-.056em;font-weight:840}
 @media(max-width:820px),(max-height:530px){
  .chapters{display:block;max-width:590px}
  .chapters article{display:block;margin-bottom:64px}

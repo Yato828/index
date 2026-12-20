@@ -45,8 +45,8 @@
     try{
       const cfg=await (await registry).config()
       if(version!==quoteVersion)return
-      if(!cfg.ca)return availability('Launches are closed while the official $MEMAQ mint is pending. You can still preview your pair.',true)
-      if(!cfg.api)return availability('The MEMAQ launch registry is offline. Signing is unavailable.',true)
+      if(!cfg.ca)return availability('The official $MEMAQ address is pending.',true)
+      if(!cfg.api)return availability('The launch registry is offline.',true)
       quoteNote.textContent='Checking the $MEMAQ pair on Pump…'
       await verifyPump(cfg.ca)
       if(version!==quoteVersion||busy||prepared)return
@@ -57,7 +57,7 @@
       quoteLink.hidden=false
       if(phase===1)submit.disabled=false
     }catch{
-      if(version===quoteVersion)availability('We couldn’t verify the official pair on Pump. Signing is unavailable.',true)
+      if(version===quoteVersion)availability('Pump pair unverified. Signing is unavailable.',true)
     }
   }
   retry.onclick=checkOptions
@@ -87,31 +87,6 @@
       notice.textContent='Token confirmed. Pair check pending. Check the launch feed without relaunching.'
     }
   }
-  const map=$('.map')
-  // Two quiet trails orbit the preview of the exact launch pair.
-  const paths=map.querySelector('svg')
-  for(const [r,period,offset] of [[144,16,70],[240,26,-150]]){
-    const ring=document.createElementNS(paths.namespaceURI,'g')
-    ring.setAttribute('class','trail')
-    ring.style.cssText='--period:'+period+'s;--start:'+offset+'deg'
-    for(let i=0;i<8;i++){
-      const s=document.createElementNS(paths.namespaceURI,'circle')
-      s.setAttribute('r',r)
-      s.setAttribute('pathLength','360')
-      s.setAttribute('stroke-dasharray','4.2 355.8')
-      s.setAttribute('stroke-dashoffset',offset<0?4*i-28:32-4*i)
-      s.setAttribute('opacity',(i+1)/9)
-      ring.append(s)
-    }
-    const glint=document.createElementNS(paths.namespaceURI,'path')
-    glint.setAttribute('d','M0 -9 Q1 -1 9 0 Q1 1 0 9 Q-1 1 -9 0 Q-1 -1 0 -9Z')
-    glint.setAttribute('transform','translate('+r+' 0)')
-    ring.append(glint)
-    paths.append(ring)
-  }
-  const pop=el=>{
-    if(!reduced.matches)el.animate([{scale:'.93'},{scale:'1.06',offset:.55},{scale:'1'}],{duration:440,easing:'ease-out'})
-  }
   function metadata(){
     const name=value('name'),symbol=value('symbol')
     if(!name||!symbol||bytes(name)>32||bytes(symbol)>13)throw Error('Enter a name up to 32 bytes and a ticker up to 13 bytes.')
@@ -129,19 +104,11 @@
   }
   function preview(){
     const ticker=value('symbol')
-    const wasText=!!$('#center-token strong').textContent
     field('name').closest('label').classList.toggle('complete',!!value('name')&&bytes(value('name'))<=32)
     field('symbol').closest('label').classList.toggle('complete',/^[A-Z0-9]{1,13}$/.test(ticker))
     $('#project-name').textContent=value('name')||'Your coin'
     $('#project-symbol').textContent='$'+(ticker||'TICKER')
     $('#quote').textContent=(ticker?'$'+ticker:'Your coin')+' / $MEMAQ'
-    const photo=$('#center-token img')
-    photo.hidden=!art
-    if(art)photo.src=art
-    else photo.removeAttribute('src')
-    // Keep the full ticker in the label. Truncating it on the coin can suggest a different pair.
-    $('#center-token strong').textContent=art?'':(ticker.length>4?ticker[0]:'$'+ticker)
-    if(wasText!==!!$('#center-token strong').textContent)pop($('#center-token'))
   }
   function artwork(){
     if(art)URL.revokeObjectURL(art)
@@ -153,7 +120,6 @@
     else img.removeAttribute('src')
     $('#remove-image').hidden=!file
     published='';storage(host&&art);preview()
-    if(art)pop($('#center-token'))
   }
   field('image').onchange=artwork
   $('#remove-image').onclick=()=>{field('image').value='';artwork()}
@@ -168,7 +134,6 @@
   let host=''
   function storage(enabled){
     upload=!!enabled
-    $('#logo-hint').textContent=(upload?'':'Preview only · ')+'PNG, JPG or WebP up to 2 MB'
     $('#manual').hidden=upload
     $('#storage-note').textContent=upload?'Your logo and metadata become public on MEMAQ before signing, even if you cancel.':''
   }
@@ -198,7 +163,6 @@
     if(!reduced.matches&&direction){
       const next=form.querySelector('.phase:not([hidden])')
       next.animate([{opacity:.3,transform:'translateX('+direction*22+'px)'},{opacity:1,transform:'none'}],{duration:415,easing:'cubic-bezier(.16,.76,.18,1)'})
-      pop($('#center-token'))
     }
     if(!$('#launch').hidden)window.scrollTo(0,0)
   }
