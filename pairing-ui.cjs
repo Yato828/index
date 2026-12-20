@@ -62,7 +62,8 @@ try{
   const shot=async name=>{await page.waitForTimeout(125);await page.screenshot({path:'/tmp/memaq-'+name+'.png'})}
   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.goto(base)
-  await match('#registry-status','official $MEMAQ mint')
+  await match('#registry-status','No verified $MEMAQ pairs to display.')
+  assert.equal(await page.locator('#registry-list > *').count(),0)
   await wait('.launch-empty')
   assert.equal(await page.locator('#about,#tape-date,#fees,#example-volume').count(),0)
   await page.evaluate(()=>document.getElementById('pairs').scrollIntoView({block:'start'}))

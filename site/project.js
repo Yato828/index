@@ -15,7 +15,7 @@ function notify(text){
 function render(){
   for(const badge of badges){
     badge.disabled=!mint
-    const text=mint?(compact.matches?mint.slice(0,8)+'…'+mint.slice(-8):mint):loading?'Loading…':mint===''?'Coming soon':'Unavailable'
+    const text=mint?(compact.matches?mint.slice(0,8)+'…'+mint.slice(-8):mint):loading?'Loading…':mint===''?'Not published':'Unavailable'
     badge.querySelector('span').textContent=text
     badge.title=mint||'Solana contract address'
     badge.setAttribute('aria-label',mint?'Copy contract address '+mint:'Contract address '+text)

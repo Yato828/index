@@ -72,10 +72,14 @@ function showRound(round){
 
 function display(state, message, remaining, sponsor){
   const count = Number.isInteger(remaining) && remaining >= 0 && remaining <= 100
-  for (const badge of badges) badge.textContent = state
+  for (const badge of badges) {
+    // Keep the live status by the pair selector. The hero only highlights connected rounds.
+    badge.hidden = badge.classList.contains('reward-badge') && !['Rewards enabled', 'Awaiting funding'].includes(state)
+    badge.textContent = badge.hidden ? '' : state
+  }
   slots.textContent = count ? (remaining ? remaining + ' of 100 remaining.' : 'All 100 filled. No later service fee is currently set.') : ''
   if(sponsor&&count&&remaining>0)slots.append(' Sponsor review available for standard launches up to 0.05 SOL. Pay upfront. Refunds need approval.')
-  if(!sponsor&&count&&remaining>0)slots.append(' Launch cost refunds are inactive.')
+  if(!sponsor&&count&&remaining>0&&slots.closest('form'))slots.append(' No sponsor refunds available.')
   if (status) status.textContent = message
   if (receipt) receipt.hidden = true
 }
@@ -87,8 +91,7 @@ async function refresh(){
     const cfg = await config()
     if (id !== version) return
     if (!cfg.api) {
-      display('Rewards inactive', 'The rewards service is not connected. No funded rounds are available here.')
-      slots.textContent = 'Launch registration and refunds are offline.'
+      display('Rewards inactive', 'No verified rounds to display.')
       return
     }
     const data = await request(cfg, 'rewards')
@@ -99,7 +102,7 @@ async function refresh(){
     if (!round) {
       display(state, enabled
         ? 'The first round is awaiting funding. There are no confirmed payouts or buybacks yet.'
-        : 'Rewards are inactive. No funded round is available for this mint.', data.freeRemaining,data.sponsor)
+        : 'No verified rounds to display for this mint.', data.freeRemaining,data.sponsor)
       return
     }
     const progress = round.allocations
@@ -108,7 +111,7 @@ async function refresh(){
     const summary = 'Round ' + round.id + ' allocated ' + sol(round.lamports) + ' from ' +
       sol(round.feeLamports) + ' in fees. Confirmed ' + paid + ' of ' + progress.length +
       ' creator payments and ' + bought + ' of ' + progress.length + ' buybacks.'
-    display(state, (enabled ? '' : 'Rewards are inactive. ') + summary, data.freeRemaining,data.sponsor)
+    display(state, summary, data.freeRemaining,data.sponsor)
     if (receipt) showRound(round)
   } catch {
     if (id === version) display('Status unavailable', 'Unable to verify round funding right now. Try again later.')

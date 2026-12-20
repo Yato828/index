@@ -1,5 +1,5 @@
 import {config,request} from '../registry.mjs?v=10'
-import {proof,showRound,sol,el,short} from '../rounds.mjs'
+import {proof,showRound,sol,el,short} from '../rounds.mjs?v=2'
 
 const $=id=>document.getElementById(id)
 const list=$('round-list'),source=$('source'),deposit=$('deposit-id'),fieldset=$('commands')

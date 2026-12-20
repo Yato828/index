@@ -13,7 +13,7 @@ try{
     await new Promise(r=>setTimeout(r,200))
   }
   for(const path of ['/','/admin','/admin/admin.js','/launchpad.html','/cpmm-bundle.js','/tokens/coins.json','/icons/ban.webp','/fonts/dm-sans.woff2',
-    '/rewards.html','/rewards.mjs','/rounds.css','/admin/rewards.html','/admin/operations.mjs','/buyback.mjs','/api/reward-rounds']){
+    '/notice.css','/notice.js','/rewards.html','/rewards.mjs','/rounds.css','/admin/rewards.html','/admin/operations.mjs','/buyback.mjs','/api/reward-rounds']){
     assert.equal((await get(path)).status,200,path)
   }
   assert.equal((await (await get('/api/rewards')).json()).enabled,false)

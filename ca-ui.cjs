@@ -26,7 +26,7 @@ const base='http://127.0.0.1:8789/'
       p.setDefaultTimeout(6000)
       p.on('pageerror',e=>errors.push(String(e)))
       await p.goto(base,{waitUntil:'domcontentloaded'})
-      await p.waitForSelector('.ca-badge:has-text("Coming soon")')
+      await p.waitForSelector('.ca-badge:has-text("Not published")')
     }
     assert.equal(await b.locator('#ca-admin,#ca-form,footer a[href*="admin"]').count(),0)
     a.setDefaultTimeout(6000)

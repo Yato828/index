@@ -1,5 +1,5 @@
-body{min-height:100svh;display:grid;place-items:center;padding:32px 16px;background:url(../clouds.webp) center bottom / cover no-repeat,linear-gradient(#89bfff,#edf7ff)}
-main{width:min(100%,510px);min-width:0}
+body{min-height:100svh;display:flex;flex-direction:column;background:url(../clouds.webp) center bottom / cover no-repeat,linear-gradient(#89bfff,#edf7ff)}
+main{width:min(calc(100% - 32px),510px);margin:auto;padding:32px 0;min-width:0}
 #ca-form{background:white;padding:clamp(20px,5vw,40px);border-radius:28px;box-shadow:var(--shadow)}
 #ca-form .brand{width:fit-content;color:var(--blue)}
 #ca-form .brand span{color:var(--ink);font-size:22px}

@@ -54,7 +54,7 @@ async function start(){
   if(token&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(token))filter.value=token
   const cfg=await config()
   if(!cfg.api||!cfg.ca){
-    notice.textContent='Rewards inactive. This site has no connected rewards registry for an official $MEMAQ mint.'
+    notice.textContent='No verified rounds to display. Each funded round includes a deposit receipt and a record of payments and buybacks.'
     return
   }
   let round,version=0
@@ -73,7 +73,7 @@ async function start(){
       refunds.append(row)
       if(token===r.token)document.querySelector('#sponsored').open=true
     }
-    if(!data.round){notice.textContent='No funded rounds yet. Receipts will appear here after a verified treasury deposit.';return}
+    if(!data.round){notice.textContent='No funded rounds yet. A verified treasury deposit opens each round.';return}
     round=data.round
     if(!list.options.length){
       for(const r of data.rounds)list.add(new Option('Round '+r.id+' · '+new Date(r.createdAt).toLocaleDateString('en-US',{dateStyle:'medium'}),r.id))
