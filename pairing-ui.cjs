@@ -68,6 +68,44 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   }
   const shot=name=>page.screenshot({path:join(output,'memaq-home-'+name+'.png')})
   const center=async s=>{await page.locator(s).evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));await page.waitForTimeout(145)}
+  const labels={
+    fund:[/your coin/i,/\$MEMAQ/i,/creator fees/i],
+    discover:[/\$50K/i,/\$100K/i,/2×/i,/fee weight/i],
+    earn:[/3 SOL/i,/2×/i,/\b1 SOL/i,/your wallet/i,/buyback budget/i]
+  }
+  async function diagram(id){
+    const figure=page.locator('#'+id+' + figure[aria-label]')
+    const context=id+' at '+page.viewportSize().width+'px'
+    await figure.locator('canvas').waitFor()
+    const view=await figure.evaluate(panel=>{
+      const visible=element=>element.checkVisibility({opacityProperty:true,visibilityProperty:true})
+      const canvas=panel.querySelector('canvas')
+      const texts=[...panel.querySelectorAll('svg text')].filter(visible)
+      const clipped=texts.filter(text=>{
+        const box=text.getBoundingClientRect()
+        return !box.width||!box.height||[panel,text.ownerSVGElement].some(frame=>{
+          const edge=frame.getBoundingClientRect()
+          return box.left<edge.left-.5||box.right>edge.right+.5||box.top<edge.top-.5||box.bottom>edge.bottom+.5
+        })
+      }).map(text=>text.textContent)
+      // Sample only the illustration, so distinct captions cannot disguise a blank or repeated scene.
+      const sample=document.createElement('canvas')
+      sample.width=48
+      sample.height=32
+      const ctx=sample.getContext('2d')
+      ctx.drawImage(canvas,0,0,sample.width,sample.height)
+      const pixels=ctx.getImageData(0,0,sample.width,sample.height)
+      return {caption:texts.map(t=>t.textContent).join(' ').replace(/\s+/g,' '),clipped,
+        painted:visible(canvas)&&new Set(new Uint32Array(pixels.data.buffer)).size>1,
+        image:sample.toDataURL()}
+    })
+    assert.ok(view.painted,context+' has an empty or hidden illustration')
+    assert.deepEqual(view.clipped,[],context+' clipped SVG text')
+    for(const label of labels[id])assert.match(view.caption,label,context+' · '+view.caption)
+    assert.doesNotMatch(view.caption,/PumpSwap pool/i)
+    if(id==='earn')assert.equal(view.caption.match(/0\.50 SOL/gi)?.length,2,context)
+    return view.image
+  }
   await page.goto(base+'?pair='+token)
   await page.waitForSelector('#coinscape .float canvas')
   await page.waitForSelector('.launch-empty')
@@ -91,16 +129,18 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   assert.equal(new URL(page.url()).hash,'#launches')
   await page.click('.actions a[href="#earn"]')
   await page.waitForSelector('#earn + figure svg')
-  const capExample=await page.textContent('#discover + figure')
-  for(const label of ['$50K','$100K','2×'])assert.ok(capExample.includes(label),label)
+  assert.match(await page.textContent('#fund'),/PumpSwap pool/i)
   assert.match(await page.textContent('#discover'),/market cap/i)
-  assert.equal((await page.textContent('#earn + figure')).match(/0\.50 SOL/g)?.length,2)
-  assert.match(await page.locator('#fund + figure').textContent(),/PumpSwap pool/)
-  for(const id of ['fund','discover','earn','rewards','launches']){
+  const scenes=new Set()
+  for(const id of [...Object.keys(labels),'rewards','launches']){
     await center('#'+id)
-    if(['fund','discover','earn'].includes(id))assert.equal(await page.locator('#'+id+' + figure').evaluate(el=>getComputedStyle(el).opacity),'1')
+    if(labels[id]){
+      assert.equal(await page.locator('#'+id+' + figure').evaluate(el=>getComputedStyle(el).opacity),'1')
+      scenes.add(await diagram(id))
+    }
     await shot(id)
   }
+  assert.equal(scenes.size,3,'Desktop illustrations should differ')
   const {allocate}=await import('./backend/rewards.mjs')
   const {allocations}=allocate(3e9,[1,2,3].map(weight=>({token:String(weight),weight})))
   if(!await page.isVisible('.example-split'))await page.click('#rewards details:has(.example-split) summary')
@@ -114,7 +154,7 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
     await fit()
     assert.deepEqual(await split(),expected)
     if([940,761,551,500,390,320].includes(width))await shot(width)
-    if([390,320].includes(width)){
+    if([390,360,320].includes(width)){
       await page.click('#menu-button')
       await page.waitForSelector('#nav a[href="#launches"]')
       await page.keyboard.press('Escape')
@@ -124,10 +164,13 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
       assert.equal(new URL(page.url()).hash,'#launches')
       assert.equal(await page.isHidden('#nav'),true)
       await noExplorer()
-      for(const id of ['earn','discover','fund']){
-        await center('#'+id)
+      const mobileScenes=new Set()
+      for(const id of Object.keys(labels)){
+        await center('#'+id+' + figure')
+        mobileScenes.add(await diagram(id))
         await page.locator('#'+id).locator('..').screenshot({path:join(output,'memaq-home-'+id+'-'+width+'.png')})
       }
+      assert.equal(mobileScenes.size,3,'Mobile illustrations should differ at '+width+'px')
     }
   }
   console.log('Desktop and mobile menus, decorative sky, example split and no explorer, ticker or unrelated feeds passed')

@@ -1,41 +1,52 @@
 .pitch p a{pointer-events:auto;font-weight:760;color:var(--ink);text-decoration:underline;text-decoration-color:#1359f580;text-underline-offset:4px}
-#pairing{background:linear-gradient(white,#eff7ff 14%,#eff7ff 86%,white);padding:1.6vh 0 4vh}
+#pairing{background:linear-gradient(white,#f4faff 16%,#f4faff 84%,white);padding:3vh 0 5vh}
 .chapters{display:grid;grid-template-columns:39% 55%;justify-content:space-between}
 .chapters article{display:contents}
-.chapter{grid-column:1;align-self:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:min(76svh,740px);padding:44px 0;gap:18px;scroll-margin-top:10vh}
+.chapter{grid-column:1;align-self:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:min(80svh,780px);padding:44px 0;gap:18px;scroll-margin-top:10vh}
 .chapter a:not(.btn){font-weight:750;color:var(--blue);letter-spacing:-.025em}
 .chapter h2{font-size:clamp(39px,4.1vw,64px);line-height:1;text-wrap:balance}
-.chapter p{font-size:clamp(17px,1.32vw,21px);letter-spacing:-.02em;color:#384f70}
-.chapter small{color:#526583;font-size:15px}
+.chapter p{font-size:clamp(17px,1.34vw,21px);line-height:1.46;letter-spacing:-.023em;color:#384f70;text-wrap:pretty}
+.chapter b{color:var(--ink)}
+.chapter small{color:#526583;font-size:15px;line-height:1.45;letter-spacing:-.014em}
 .chapters figure{
- grid-area:1/2/4/3;align-self:start;position:sticky;top:max(4vh,calc(50vh - min(20vw,280px)));
- background:linear-gradient(#98caff,#e0f3ff);border-radius:40px;overflow:hidden;
- opacity:0;scale:.95;transition:opacity .45s,scale .65s;pointer-events:none;
- margin:max(0px,calc(min(38svh,370px) - min(20vw,280px))) 0
+ grid-area:1/2/4/3;align-self:start;position:sticky;top:max(3vh,calc(50vh - min(19.03vw,270.6px)));
+ aspect-ratio:640/492;width:100%;border-radius:clamp(24px,3vw,40px);
+ overflow:hidden;isolation:isolate;pointer-events:none;
+ margin:max(0px,calc(min(40svh,390px) - min(19.03vw,270.6px))) 0;
+ background:radial-gradient(ellipse at 20% 9%,#ffffff48,transparent 60%),linear-gradient(170deg,#95c8ff 5%,#bfdeff 50%,#e7f5ff 94%);
+ opacity:0;transition:opacity .36s ease;will-change:opacity
 }
-.chapters .current figure{opacity:1;scale:1}
-.chapters figure:before{content:"";position:absolute;inset:0 -15%;background:url(clouds.webp) center bottom/100% 85% no-repeat;animation:pairSky 14s ease-in-out infinite alternate}
-.chapters figure svg{position:relative;width:100%;height:auto;padding:6% 3%;stroke:none;fill:var(--ink);font-weight:780;font-size:21px;letter-spacing:-.04em;text-anchor:middle}
-.chapters .big{font-size:48px;letter-spacing:-.055em}
-.chapters .allocation{font-size:33px}
-.chapters .subline{font-size:20px;font-weight:640;fill:#233f67;letter-spacing:-.02em}
-.chapters .cap-pulse{fill:#1359f5;transform-origin:444px 124px;animation:capPulse 4.8s ease-out infinite;opacity:0}
-@keyframes capPulse{81%{opacity:0;transform:scale(1)}87%{opacity:.32}100%{transform:scale(2.2);opacity:0}}
-.chapters .rail,.chapters .ripple{stroke:#fff;stroke-width:4;fill:none;stroke-dasharray:5 10;animation:pairFlow 2s linear infinite}
-
-.chapters .ripple{transform-origin:270px 294px;animation:pairWave 2.6s ease-out infinite;stroke-dasharray:none}
-.chapters .drift{animation:pairFloat 3s ease-in-out infinite alternate}
-@keyframes pairFlow{to{stroke-dashoffset:-60}}
-@keyframes pairFloat{to{transform:translateY(7px)}}
-@keyframes pairWave{to{transform:scale(1.45);opacity:0}}
-@keyframes pairSky{to{transform:translateX(10%)}}
+.chapters .current figure{opacity:1}
+.chapters figure:before{content:"";position:absolute;inset:12% -13% -3%;background:url(clouds.webp) center bottom/100% 100% no-repeat;opacity:.88;animation:chapterClouds 19s ease-in-out infinite alternate paused}
+.chapters figure.playing:before{animation-play-state:running}
+@keyframes chapterClouds{from{translate:-6% 1%}to{translate:5% -2%}}
+.chapters figure canvas,.chapters figure svg{
+ position:absolute;inset:0;width:100%;height:100%;display:block;transform:translateY(12px);
+ transition:transform .65s cubic-bezier(.2,.72,.13,1)
+}
+.chapters .current :is(canvas,svg){transform:none}
+.chapters figure svg{
+ stroke:none;fill:var(--ink);font-family:"DM Sans",sans-serif;font-weight:800;
+ font-size:29px;letter-spacing:-.047em;text-anchor:middle
+}
+.chapters .legend{font-size:26px;font-weight:680;letter-spacing:-.036em;fill:#243d66}
+.chapters .result{font-size:35px;font-weight:820;letter-spacing:-.053em}
+.chapters .share{font-size:57px;font-weight:850;letter-spacing:-.065em}
+.chapters .multiple{font-size:99px;font-weight:835;letter-spacing:-.039em;font-variant-numeric:tabular-nums}
+.chapters .amount{font-size:40px;letter-spacing:-.056em;font-weight:840}
 @media(max-width:820px),(max-height:530px){
  .chapters{display:block;max-width:590px}
  .chapters article{display:block;margin-bottom:64px}
+ .chapters article:last-child{margin-bottom:28px}
  .chapter{min-height:0;padding:0 0 24px;gap:13px}
- .chapters figure{position:relative;top:auto;margin:0;opacity:1;scale:1;border-radius:24px}
+ .chapters figure{position:relative;top:auto;margin:0;opacity:1;border-radius:24px;will-change:auto}
  .chapter h2{font-size:clamp(36px,9vw,50px)}
- .chapters figure svg{padding:5% 0;font-size:23px}
- .chapters .subline{font-size:23px}
+ .chapters figure canvas,.chapters figure svg{transform:none}
 }
-.chapters figure.still:before,.chapters figure.still *{animation-play-state:paused}
+.chapters .cap{font-variant-numeric:tabular-nums}
+.cycle{display:flex;align-items:center;gap:10px;margin:0 0 20px -4px}
+.cycle canvas{width:72px;height:72px;filter:drop-shadow(0 6px 7px #10469321)}
+.cycle svg{width:82px;height:auto;stroke:var(--blue);stroke-width:3.8;stroke-linejoin:round}
+.cycle path{animation:pairPass 4.2s ease-in-out infinite}
+.cycle path+path{animation-delay:-2.1s}
+@keyframes pairPass{0%,100%{transform:translateX(-2px);opacity:.5}50%{transform:translateX(2px);opacity:1}}
