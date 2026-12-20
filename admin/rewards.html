@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Manage reward rounds · MEMAQ</title>
+<link rel="icon" href="../symbol.svg"><link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../memaq.css?v=8"><link rel="stylesheet" href="../rounds.css">
+</head>
+<body class="rounds">
+<header><div class="wrap top">
+<a class="brand" href="./"><img src="../symbol.svg" alt=""><span>MEMAQ</span></a>
+<button id="wallet-button" class="control">Connect Wallet</button>
+</div></header>
+<main class="wrap">
+<h1>Reward operations</h1>
+<p class="lead">Collect with the main token creator wallet. Pay and buy with the treasury wallet. Every transfer requires a separate signature.</p>
+<a href="../rewards.html">View public receipts ↗</a>
+<div class="manage">
+<p id="ops-settings">Loading configuration…</p>
+<fieldset id="commands" disabled>
+<label>Admin password<input type="password" id="secret" autocomplete="off" maxlength="200"></label>
+<button id="load" class="control">Load rounds</button>
+<div id="ops-status" role="status"></div>
+<section id="session" hidden>
+<p id="accounts"></p>
+<details>
+<summary>Collect and fund a new round</summary>
+<p>Use the main creator wallet. The collection withdraws the entire creator vault for the selected venue. Only the fee swept from this mint counts. Wait for the transaction to finalize before checking it.</p>
+<label>Fee source<select id="venue"><option value="curve">Pump bonding curve · SOL</option><option value="amm">PumpSwap pool · WSOL to SOL</option></select></label>
+<p>PumpSwap collection requires a creator wallet without a wrapped SOL account. It unwraps the proceeds in the same transaction.</p>
+<button class="control" id="collect">Review collection</button>
+<label>Collection signature<input id="source" spellcheck="false" autocomplete="off" maxlength="88"></label>
+<button class="control" id="preview">Verify fees and calculate split</button>
+<div id="preview-body"></div>
+<button class="control" id="deposit" hidden>Review 30% transfer</button>
+<p>Already transferred? Reuse the original signature. Keep extra SOL in the treasury for network fees and new token accounts.</p>
+<label>Treasury deposit signature<input id="deposit-id" maxlength="88" spellcheck="false" autocomplete="off"></label>
+<button class="control" id="fund">Verify deposit and publish allocations</button>
+</details>
+<details id="sponsor-area" hidden>
+<summary>First 100 launch reimbursements</summary>
+<p id="sponsor-address"></p>
+<p>Use a separate sponsor wallet. Review the launch and the recipient before reimbursing verified costs. Maximum 0.05 SOL per standard launch. No pool deposits or initial purchases.</p>
+<div id="refunds"></div></details>
+<h2>Settle allocations</h2>
+<label>Funded round<select id="round-list"></select></label>
+<p>Verify each recipient and mint independently. A purchase spends the specified SOL budget and keeps the tokens in the treasury. There is no automatic retry.</p>
+<div id="settlements"></div>
+</section>
+</fieldset>
+</div>
+</main>
+<dialog id="wallet-dialog" aria-labelledby="wallet-title">
+<div class="row"><h2 id="wallet-title">Connect Wallet</h2><button class="close" aria-label="Close">×</button></div>
+<p id="wallet-info"></p><div id="wallet-list"></div><p id="wallet-status" role="status"></p></dialog>
+<script src="../wallet.js"></script><script type="module" src="operations.mjs"></script>
+</body></html>

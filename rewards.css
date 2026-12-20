@@ -1,0 +1,80 @@
+/* Shared launch terms and receipts */
+.pitch p.reward-pitch {
+  margin: 15px auto 24px;
+  max-width: min(56vw, 24em);
+  text-wrap: balance;
+  line-height: 1.36;
+}
+.reward-badge {border-left: 1px solid #6384ab80; padding-left: 9px; margin-left: 2px}
+#nav {gap: clamp(12px, 2.25vw, 38px)}
+#rewards {padding-bottom: clamp(32px, 4vw, 54px); gap: 7%; align-items: start}
+#rewards .story b, .reward-waiver strong {color: var(--ink)}
+#rewards .story .btn {width: fit-content}
+.reward-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 22px;
+  color: #233f67;
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 660;
+  letter-spacing: -.025em;
+}
+.reward-split div {display: grid}
+.reward-split div::before {content: ""; height: 8px; background: var(--blue); border-radius: 20px 4px 4px 20px}
+.reward-split div+div {text-align: right}
+.reward-split div+div::before {background: #70afff; border-radius: 4px 20px 20px 4px}
+.reward-split strong {font: 820 clamp(32px, 3vw, 42px)/1.08 "DM Sans", sans-serif; letter-spacing: -.06em; color: var(--ink); margin-top: 10px}
+#rewards .reward-waiver, #issue .reward-waiver, #issue .reward-eligibility {
+  font-size: 15px;
+  color: #405372;
+  letter-spacing: -.015em;
+  line-height: 1.48;
+  margin: 15px 0 0;
+}
+#issue .intro {margin-bottom: 12px}
+#issue .reward-waiver {border-left: 3px solid var(--blue); padding-left: 12px; margin: 0 0 24px}
+#issue .reward-eligibility {margin: 0}
+[data-reward-slots] {font-weight: 680; color: #1348ae}
+.reward-round {padding: 24px 0 clamp(38px, 5vw, 75px); border-top: 1px solid #bfcee3; letter-spacing: -.02em}
+.reward-heading {display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap}
+.reward-heading h3 {margin: 0; font-size: clamp(23px, 2vw, 30px); letter-spacing: -.04em}
+.reward-round a, #issue .reward-link {font-weight: 690; color: #0d48b9}
+.reward-round a:hover, #issue .reward-link {text-decoration: underline; text-underline-offset: 3px}
+.reward-heading a {display: flex; align-items: center; gap: 6px}
+.reward-heading svg {width: 17px}
+[data-reward-status], #reward-receipt {margin-top: 10px; color: #30496d; text-wrap: pretty}
+.reward-proof {display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 16px}
+.reward-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid #bdcfea;
+  overflow-wrap: anywhere;
+}
+.reward-entry strong {color: var(--ink)}
+.reward-entry small {display: block; font-size: 14px}
+@media (min-width: 761px) and (max-width: 960px) {
+  #nav {gap: 1.4vw; font-size: 14px}
+}
+@media (min-width: 761px) and (max-width: 835px) {
+  #nav {gap: 1.3vw; font-size: 13px}
+  #nav svg {display: none}
+}
+@media (max-width: 760px) {
+  #nav {gap: 20px}
+  .pitch p.reward-pitch {width: 66vw; max-width: 355px; margin: 12px auto 19px}
+  .reward-entry {grid-template-columns: 1fr 1fr; gap: 9px 16px; font-size: 15px}
+  .reward-entry>div:first-child {grid-column: span 2}
+  .reward-entry>div:first-child small {display: inline; margin-left: 10px}
+}
+@media (max-width: 550px) {
+  .pitch p.reward-pitch {width: 89vw; max-width: 310px}
+  .skybox {height: 610px}
+}
+@media (max-width: 370px) {
+  .reward-heading {gap: 4px}
+  .reward-heading a, .reward-split {font-size: 14px}
+}

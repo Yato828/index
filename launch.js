@@ -318,7 +318,7 @@
     upload=!!enabled
     $('#logo-hint').textContent=(upload?'':'Preview only · ')+'PNG, JPG or WebP up to 2 MB'
     $('#manual').hidden=upload
-    $('#storage-note').textContent=(upload?'Your logo and metadata will be public on the MEMAQ server before signing, even if you cancel. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. No listing bonus is paid.'
+    $('#storage-note').textContent=(upload?'Your logo and metadata will be public on the MEMAQ server before signing, even if you cancel. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. A listing alone pays no rewards.'
   }
   function go(n){
     if(busy||prepared)return
@@ -460,7 +460,7 @@
       assertActive()
       if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
       submit.textContent='Waiting for wallet…'
-      result.textContent='$'+symbol+' / '+(cfg?'$MEMAQ':'SOL')+' · Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
+      result.textContent='$'+symbol+' / '+(cfg?'$MEMAQ':'SOL')+' · MEMAQ service fee: 0 SOL · Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
       const feed=await historyModule
       const target=await feed.beginLaunch(tx.mint).catch(()=>{throw Error('The registry could not reserve this launch. Try again before signing.')})
       assertActive()
@@ -509,7 +509,22 @@
         const progress=document.createElement('span')
         progress.textContent='Saving to the public launch feed…'
         result.append(document.createElement('br'),progress)
-        sync.then(ok=>{progress.textContent=ok?'Saved to the public launch feed.':'Feed verification pending. Keep your transaction link.'})
+        sync.then(async ok=>{
+          progress.textContent=ok?'Saved to the public launch feed.':'Feed verification pending. Keep your transaction link.'
+          if(!ok)return
+          const {request}=await registry
+          const {enrollment}=await request(target,'rewards',{token:tx.mint})
+          if(!enrollment)return
+          progress.append(' Verified launch #'+enrollment.ordinal+'.')
+          if(enrollment.eligible)progress.append(' Base weight 1× for future funded rounds.')
+          if(enrollment.sponsorReview)progress.append(' Eligible for sponsor review. A refund requires approval.')
+          if(enrollment.eligible||enrollment.sponsorReview){
+            const rewards=document.createElement('a')
+            rewards.href='rewards.html?token='+tx.mint
+            rewards.textContent='Check receipts →'
+            progress.append(' ',rewards)
+          }
+        }).catch(()=>{})
       }
       if(cfg){
         const notice=document.createElement('span')

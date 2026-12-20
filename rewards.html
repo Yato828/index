@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reward rounds · MEMAQ</title>
+<link rel="icon" href="symbol.svg"><link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="memaq.css?v=8"><link rel="stylesheet" href="rounds.css">
+</head>
+<body class="rounds">
+<header><div class="wrap top">
+<a class="brand" href="./"><img src="symbol.svg" alt=""><span>MEMAQ</span></a>
+<a class="return" href="./#rewards">How rewards work</a>
+</div></header>
+<main class="wrap">
+<h1>Reward rounds</h1>
+<p class="lead">Follow SOL from the $MEMAQ creator fee collection to each project. Open a receipt to check the transaction on Solana.</p>
+<div class="selectors" hidden>
+<label>Funded round<select id="list"></select></label>
+<label>Find a launch<input type="search" id="filter-round" placeholder="Token name, mint or creator"></label>
+</div>
+<p id="notice" role="status">Checking the registry…</p>
+<section id="detail"></section>
+<details id="sponsored" hidden><summary>First 100 launch reimbursements</summary>
+<p>Standard launches can receive a separate sponsor-approved refund of verified SOL expenses up to 0.05 SOL. The creator pays upfront. Extra instructions, buys and pool costs are excluded.</p>
+<div id="reimbursements"></div></details>
+<div class="notes">
+<h2>Where does my share go?</h2>
+<p>Each round uses 30% of verified SOL creator fees collected from the $MEMAQ Pump curve or its PumpSwap pool. Half of each project's allocation goes to its launch wallet. The other half funds purchases of its token for the treasury. A pending amount is a budget. Purchases depend on a supported route and available liquidity. There is no guaranteed price impact, profit or payout date.</p>
+<a href="launchpad.html#/docs">Read the eligibility rules ↗</a>
+</div>
+</main>
+<script type="module" src="rounds.mjs"></script>
+</body></html>
