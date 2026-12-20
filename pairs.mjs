@@ -43,7 +43,7 @@ async function board(){
     list.replaceChildren()
     more.hidden=true
     updateFeed()
-    status.textContent='Waiting for the official $MEMAQ mint.'
+    status.textContent='No verified $MEMAQ pairs to display.'
     return
   }
   if(!list.children.length)status.textContent='Looking up Pump launches and Raydium pools…'
@@ -119,7 +119,7 @@ export async function showPair(token,box,warning,live,ready){
   if(!live())return
   ready(cfg)
   if(!cfg.ca){
-    warning.textContent='Preview only. Pair checks open once the official $MEMAQ mint is published. Listing pays no bonus.'
+    warning.textContent='Preview only. A verified $MEMAQ address is required to check this pair.'
     return
   }
   if(cfg.ca===token){warning.textContent='Choose a coin other than $MEMAQ.';return}

@@ -105,7 +105,7 @@
     box.replaceChildren()
     const live=()=>current===revision && dialog.open
     copy.disabled=true
-    import('./pairs.mjs?v=9').then(({showPair})=>showPair(coin.mint,box,warning,live,cfg=>{
+    import('./pairs.mjs?v=11').then(({showPair})=>showPair(coin.mint,box,warning,live,cfg=>{
       const mint=cfg.ca
       if(mint===coin.mint)return
       copy.disabled=false
