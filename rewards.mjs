@@ -37,7 +37,7 @@ function allocation(row){
   mint.title = row.token
   const symbol = label('strong', row.symbol ? '$' + row.symbol : short)
   const id = label('small')
-  id.append(mint, ' · ' + row.weight + '× weight')
+  id.append(mint, ' · ' + Number(row.weight.toPrecision(6)) + '× weight')
   coin.append(symbol, id)
   entry.append(coin)
   for (const [amount, name, signature, action] of [

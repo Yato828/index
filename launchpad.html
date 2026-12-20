@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="build.css?v=6">
 <link rel="stylesheet" href="launch.css?v=7">
 <link rel="stylesheet" href="launch-brand.css?v=7">
-<link rel="stylesheet" href="rewards.css?v=4">
+<link rel="stylesheet" href="rewards.css?v=5">
 <link rel="stylesheet" href="notice.css">
 </head>
 <body>
@@ -46,23 +46,20 @@
       <h2>Why pair with $MEMAQ?</h2>
       <p>Your coin can earn creator fees in <b>$MEMAQ</b> from its own trades. You keep those fees. Joining the fee index also gives your project a share of a separate SOL budget in each funded round.</p>
       <p>Launch your coin here with <b>Your coin / $MEMAQ</b>. Trading starts on the Pump bonding curve. After graduation and migration, the pair trades in its official PumpSwap pool. You can qualify for the index before graduation.</p>
-      <p>We verify the original pair and creator on Solana. Creating a second pool later, holding $MEMAQ or adding a coin to a personal index cannot qualify a launch. You can check verified pairs on the <a href="./#pairs">pairs board</a>.</p>
+      <p>We verify the original pair and creator on Solana. Creating a second pool later, holding $MEMAQ or adding a coin to a personal index cannot qualify a launch. Find your coin in <a href="./#launches">Memecoin launches</a>.</p>
     </section>
     <section>
       <h2>How your share grows</h2>
-      <p>Each funded round uses <b>30% of the SOL creator fees collected on $MEMAQ</b> from its own Pump curve or official PumpSwap pool. Activity on your coin sets your share of that budget.</p>
-      <ol>
-        <li><b>1×</b> for a verified launch through MEMAQ before the fees are collected.</li>
-        <li><b>2×</b> when another wallet makes a qualifying trade on one day in the previous seven days.</li>
-        <li><b>3×</b> when qualifying trades happen on two or more separate days in that window.</li>
-      </ol>
-      <p>We count UTC dates in the seven days before collection. Each qualifying trade must generate a creator fee on your Pump curve or be a standard PumpSwap v2 buy or sell that generates a creator fee in your official pool. Older AMM instructions, standalone multi-hop swaps and trades signed by your launch wallet, the $MEMAQ creator, treasury or sponsor are excluded.</p>
-      <p>Your weight divided by all eligible weights gives your share. A 3× project gets three times the share of a 1× project in the same round. The total depends on the funds deposited and the other projects in the round.</p>
+      <p>Each funded round uses <b>30% of the SOL creator fees collected on $MEMAQ</b> from its own Pump curve or official PumpSwap pool.</p>
+      <p><b>Fee weight = market cap at the round snapshot ÷ starting market cap</b></p>
+      <p>Your starting value is the first valid USD market cap the server records after verifying your launch. It can differ from the price at the first trade. The server records a new snapshot when calculating each round after fee collection.</p>
+      <p>Start at $50,000 and reach $100,000 for <b>2×</b> weight. A move to $250,000 gives you <b>5×</b>. A fall to $25,000 gives you <b>0.5×</b>. Your share of the budget equals your weight divided by the sum of all eligible weights.</p>
+      <p>We check Pump.fun when connected, then DEX Screener for your original pair and Jupiter by mint. Each round shows the sources and amounts used. If no source returns a valid market cap, the calculation waits for data.</p>
     </section>
     <section>
       <h2>Half for you, half for buybacks</h2>
-      <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees and the treasury funds a <b>3 SOL</b> round. Three eligible launches have weights of 1×, 2× and 3×. With 3× you get three of the six shares, or <b>1.5 SOL</b> for your project.</p>
-      <p>In this example, <b>0.75 SOL</b> goes to your creator wallet and <b>0.75 SOL</b> is reserved to buy your coin. You keep your own creator fees on top. The treasury holds the tokens it buys.</p>
+      <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees and the treasury funds a <b>3 SOL</b> round. Three eligible launches have weights of 1×, 2× and 3×. Your 2× gives you two of six shares, or <b>1 SOL</b> for your project.</p>
+      <p>In this example, <b>0.50 SOL</b> goes to your creator wallet and <b>0.50 SOL</b> is reserved to buy your coin. You keep your own creator fees on top. The treasury holds the tokens it buys.</p>
       <p>The treasury must approve each payout and purchase. Buybacks also need liquidity. A budget alone does not guarantee a transfer, buyback, price increase or profit. Check the <a href="rewards.html">round history</a> for on-chain receipts.</p>
     </section>
     <section>
@@ -133,7 +130,7 @@
           <a id="quote-mint" target="_blank" rel="noopener noreferrer" hidden></a>
           <button type="button" id="check-quote" hidden>Check again</button>
         </div>
-        <p class="reward-eligibility"><b data-reward-badge>Checking rewards</b> · Verified launches start at 1× weight. Qualifying trades on two separate days in the seven days before collection raise your weight to 3×. <a class="reward-link" href="#/docs">Read the rules</a></p>
+        <p class="reward-eligibility"><b data-reward-badge>Checking rewards</b> · Your weight tracks your coin’s market cap. From $50K to $100K, your weight doubles to 2×. <a class="reward-link" href="#/docs">Read the rules</a></p>
         <div id="manual" hidden>
           <p class="explain">Already have public metadata? Enter its URI below. Otherwise, host your logo, paste its URL and download the JSON. Publish that file to get a metadata URI.</p>
           <label>Public logo URL<input name="art" placeholder="https://… or ipfs://…"></label>
@@ -224,10 +221,10 @@
   checkRoute()
   window.addEventListener('hashchange',checkRoute)
 </script>
-<script src="build.js?v=7"></script>
+<script src="build.js?v=8"></script>
 <script src="pages-market.js?v=memaq3"></script>
-<script src="launch.js?v=13"></script>
-<script type="module" src="rewards.mjs?v=3"></script>
+<script src="launch.js?v=14"></script>
+<script type="module" src="rewards.mjs?v=4"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

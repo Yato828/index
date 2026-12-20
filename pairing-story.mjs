@@ -13,19 +13,8 @@ function route(d,delay=0) {
   return `<path d="${d}" class="rail"/><circle r="6" fill="#1359f5" stroke="white" stroke-width="3">
     <animateMotion path="${d}" dur="2.4s" begin="-${delay}s" repeatCount="indefinite"/></circle>`
 }
-function stack(x,n,label) {
-  const top = 254 - 48*n
-  return `<g transform="translate(${x} 0)">
-    <text class="big" y="${top-38}">${n}×</text>
-    ${Array.from({length:n},(_,i)=>`<g class="layer" style="--delay:${(i+n)*.27}s">
-      <g transform="translate(0 ${206-i*48})">
-        <path d="M-64 0v27a64 18 0 0 0 128 0V0Z" fill="url(#rim)"/>
-        <ellipse rx="64" ry="18" fill="#f5fbff" stroke="#1359f5" stroke-width="3"/>
-        <ellipse rx="53" ry="12" fill="#d1e7ff"/>
-      </g></g>`).join('')}
-    <text y="307">${label}</text>
-  </g>`
-}
+// Connect just the two snapshots in this example, without inventing a price history.
+const growth = 'M96 228 C252 228 288 124 444 124'
 const scenes = [
   `<defs>
      <filter id="lift" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1359f5" flood-opacity=".22"/></filter>
@@ -42,15 +31,39 @@ const scenes = [
    <ellipse cx="270" cy="246" rx="107" ry="23" fill="#dcf1ff"/>
    <text x="270" y="303" fill="white">PumpSwap pool</text>
    <text x="270" y="358" class="subline">After migration</text>`,
-  `<text x="270" y="28">Your fee index weight</text>
-   ${stack(98,1,'Launch')}${stack(270,2,'1 day')}${stack(442,3,'2+ days')}
-   <text x="270" y="353" class="subline">Qualifying days in the last week</text>`,
-  `<text x="270" y="30">Example round · 3 SOL</text>
-   <g transform="translate(78 55)">
-     ${Array.from({length:6},(_,i)=>`<rect x="${i*65}" y="0" rx="8" width="59" height="22" fill="${i<3?'#1359f5':'white'}"/>`).join('')}
+  `<defs>
+     <linearGradient id="cap-fill" x1="0" y1="0" x2="0" y2="1">
+       <stop stop-color="#1365fa" stop-opacity=".5"/><stop offset="1" stop-color="#1365fa" stop-opacity="0"/>
+     </linearGradient>
+   </defs>
+   <text x="96" y="135">Starting cap</text>
+   <text x="96" y="190" class="big">$50K</text>
+   <text x="444" y="31">Cap this round</text>
+   <text x="444" y="86" class="big">$100K</text>
+   <path d="${growth} V277 H96Z" fill="url(#cap-fill)"/>
+   <path d="M96 228H444V124" fill="none" stroke="white" stroke-width="3" stroke-dasharray="5 9"/>
+   <path d="${growth}" fill="none" stroke="#1359f5" stroke-width="6"/>
+   <circle cx="444" cy="124" r="14" class="cap-pulse"/>
+   <g fill="#1359f5" stroke="white" stroke-width="5">
+     <circle cx="96" cy="228" r="12"/><circle cx="444" cy="124" r="12"/>
    </g>
-   <text x="270" y="117" class="subline">Your 3× weight · 3 of 6 shares</text>
-   <text x="270" y="171" class="big">1.5 SOL</text>
+   <g opacity="0">
+     <animateMotion path="${growth}" dur="4.8s" repeatCount="indefinite" rotate="auto"/>
+     <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.09;.19;.81;.91;1" dur="4.8s" repeatCount="indefinite"/>
+     <path d="M-24 -19 30 0 -24 19 -13 0Z" fill="white" stroke="#1359f5" stroke-width="3" stroke-linejoin="round"/>
+     <path d="M-14 -2 27 0 -15 7 -11 0Z" fill="#78baff"/>
+   </g>
+   <rect x="105" y="280" rx="37" width="330" height="74" fill="#1359f5" filter="url(#lift)"/>
+   <text x="270" y="329" class="allocation" fill="white">2× fee weight</text>`,
+  `<text x="270" y="30">Example round · 3 SOL</text>
+   <g transform="translate(34 50)">
+     <rect width="76" height="44" rx="14" fill="white"/>
+     <rect x="84" width="152" height="44" rx="14" fill="#1359f5"/>
+     <rect x="244" width="228" height="44" rx="14" fill="white"/>
+     <text x="38" y="30">1×</text><text x="160" y="30" fill="white">You · 2×</text><text x="358" y="30">3×</text>
+   </g>
+   <text x="270" y="131" class="subline">Your share · 2 of 6</text>
+   <text x="270" y="180" class="big">1 SOL</text>
    ${route('M270 192 C270 228 146 202 146 261')}
    ${route('M270 192 C270 228 394 202 394 261')}
    <g filter="url(#lift)">
@@ -59,7 +72,7 @@ const scenes = [
    </g>
    <g fill="white">
      <text x="146" y="291">Your wallet</text><text x="394" y="291">Buyback budget</text>
-     <text x="146" y="334" class="allocation">0.75 SOL</text><text x="394" y="334" class="allocation">0.75 SOL</text>
+     <text x="146" y="334" class="allocation">0.50 SOL</text><text x="394" y="334" class="allocation">0.50 SOL</text>
    </g>`
 ]
 steps.forEach((step,i)=>{

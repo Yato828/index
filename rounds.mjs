@@ -15,6 +15,20 @@ export function proof(address,label,path='tx'){
   a.title=address
   return a
 }
+const capSource={pump:'Pump.fun',dexscreener:'DEX Screener',jupiter:'Jupiter'}
+const displayWeight=n=>Number(n.toPrecision(6)).toString()
+function capLabel(point,label){
+  const value=point.cap.toLocaleString('en-US',{style:'currency',currency:'USD',maximumSignificantDigits:7})
+  const line=el('small',label+' '+value)
+  const source=el('small',capSource[point.source])
+  const time=new Date(point.asOf)
+  const stamp=el('time',time.toLocaleString('en-US',{dateStyle:'short',timeStyle:'short',timeZone:'UTC'})+' UTC')
+  stamp.dateTime=time.toISOString()
+  stamp.title=time.toUTCString()
+  line.append(source,stamp)
+  line.className='cap-point'
+  return line
+}
 export function showRound(container,round,{query='',control}={}){
   container.replaceChildren()
   if(!round)return
@@ -22,7 +36,7 @@ export function showRound(container,round,{query='',control}={}){
   if(round.sourceSignature)links.append(proof(round.sourceSignature,round.venue==='amm'?'PumpSwap fee collection':'Pump curve fee collection'))
   if(round.signature)links.append(proof(round.signature,'Treasury deposit'),proof(round.treasury,'Treasury','account'))
   const total=el('h2',sol(round.lamports)+(round.id?' allocated':' proposed'))
-  container.append(total,el('p',sol(round.feeLamports)+' in creator fees · '+round.totalWeight+' total weight · '+round.allocations.length+(round.allocations.length===1?' launch':' launches')),links)
+  container.append(total,el('p',sol(round.feeLamports)+' in creator fees · '+displayWeight(round.totalWeight)+' total weight · '+round.allocations.length+(round.allocations.length===1?' launch':' launches')),links)
   let n=0
   for(const r of round.allocations){
     if(query&&![r.name,r.symbol,r.token,r.creator].some(v=>v.toLowerCase().includes(query.toLowerCase())))continue
@@ -30,8 +44,13 @@ export function showRound(container,round,{query='',control}={}){
     const row=el('div','','entry'),token=el('div'),weight=el('div')
     token.append(el('strong','$'+r.symbol),proof(r.token,short(r.token),'token'),
       proof(r.creator,'Creator '+short(r.creator),'account'),proof(r.launchSignature,'Launch'))
-    weight.append(el('small','Fee weight'),el('strong',r.weight+'×'))
-    for(const d of r.days)weight.append(proof(d.signature,new Date(d.day*86400000).toISOString().slice(0,10)))
+    weight.append(el('small','Fee weight'),el('strong',displayWeight(r.weight)+'×'))
+    if(r.startCap&&r.roundCap){
+      weight.append(capLabel(r.startCap,'Start'),capLabel(r.roundCap,'Round'))
+    }else if(Array.isArray(r.days)){
+      // Existing funded rounds keep their original, immutable receipts.
+      for(const d of r.days)weight.append(proof(d.signature,'Archived receipt'))
+    }
     row.append(token,weight)
     for(const kind of ['payout','buyback']){
       const cell=el('div'),payout=kind==='payout',signature=r[kind+'Signature']
@@ -79,7 +98,7 @@ async function start(){
       for(const r of data.rounds)list.add(new Option('Round '+r.id+' · '+new Date(r.createdAt).toLocaleDateString('en-US',{dateStyle:'medium'}),r.id))
     }
     document.querySelector('.selectors').hidden=false
-    notice.textContent='Round '+round.id+' · Fee activity in the seven days before '+new Date(round.sourceBlockTime*1000).toUTCString()
+    notice.textContent='Round '+round.id+' · Fees collected '+new Date(round.sourceBlockTime*1000).toUTCString()
     show()
   }
   filter.oninput=show

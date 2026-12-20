@@ -103,73 +103,87 @@ async function launchMetadata(mints){
 }
 
 let revision=0
-export async function showLaunches(cfg,live=[]){
-  retrySubmissions(cfg)
-  mediaOrigin=cfg.api
+export async function showLaunches(cfg,venues){
   const version=++revision
+  if(cfg)retrySubmissions(cfg)
+  mediaOrigin=cfg?.api
   const [{renderLaunches},saved]=await Promise.all([
-    import('./launches.js?v=10'),records().catch(()=>[])
+    import('./launches.js?v=11'),cfg?.ca&&cfg.api?records().catch(()=>[]):[]
   ])
   if(version!==revision)return
-  const coins=new Map()
-  function add(row){
-    const {mint}=row
-    if(!validMint(mint)||mint===cfg.ca)return
-    const base=coins.get(mint)||{}
-    coins.set(mint,{...base,mint,
-      name:row.name||base.name,symbol:row.symbol||base.symbol,
-      icon:base.icon?.startsWith('data:')?base.icon:validIcon(row.icon)?row.icon:base.icon,
-      launched:!!(base.launched||row.launched||row.quote===''),
-      paired:!!(base.paired||row.paired||cfg.ca&&(row.quote===cfg.ca||row.launchQuote===cfg.ca)),
-      seen:Math.max(base.seen||0,row.seen||0)})
-  }
-  const paint=()=>{if(version===revision)renderLaunches([...coins.values()].sort((a,b)=>b.seen-a.seen))}
-  // Local artwork can enrich a verified launch. A local record, a historical
-  // pool or a saved personal index alone cannot claim public membership.
-  const artwork=new Map()
+  if(!cfg?.ca||!cfg.api)return renderLaunches([],!cfg)
+
+  const requested=new URLSearchParams(location.search).get('pair')
+  const coins=new Map(),artwork=new Map()
   for(const row of saved){
-    if(!cfg.ca||!(row.quote===cfg.ca||row.launchQuote===cfg.ca))continue
+    if(row.quote!==cfg.ca&&row.launchQuote!==cfg.ca)continue
     if(!artwork.has(row.mint)||row.icon?.startsWith('data:'))artwork.set(row.mint,row)
     if(!row.quote&&row.signature&&!row.synced)publish(cfg,row).catch(()=>{})
   }
-  function verified(row){
-    const local=artwork.get(row.mint)
-    add({...row,icon:row.icon||local?.icon,name:row.name||local?.name,symbol:row.symbol||local?.symbol})
+  // Local records can supply artwork, but neither they nor a registered
+  // external pair prove that a coin was launched through MEMAQ.
+  const verified=flag=>flag===true||flag===1
+  let unavailable=false
+  function paint(){
+    if(version!==revision)return
+    const rows=[...coins.values()].sort((a,b)=>Number(b.selected)-Number(a.selected)||b.seen-a.seen)
+    renderLaunches(rows,unavailable)
   }
-  for(const coin of live)verified({...coin,paired:true})
-  paint()
-  if(cfg.api&&cfg.ca)try{
+  try{
     let after
     do{
       const page=await request(cfg,'history',after?{after}:{})
       if(version!==revision)return
       const cache=[]
       for(const row of page.coins){
-        if(!validMint(row.mint)||!row.paired)continue
-        verified(row)
-        const data={mint:row.mint,name:row.name,symbol:row.symbol,seen:row.seen,icon:validIcon(row.icon)?row.icon:null}
-        if(row.launched)cache.push({...data,quote:'',launchQuote:cfg.ca,synced:true})
-        if(row.paired&&cfg.ca)cache.push({...data,quote:cfg.ca})
+        const {mint}=row
+        if(!validMint(mint)||mint===cfg.ca||!verified(row.launched)||!verified(row.paired)||coins.has(mint))continue
+        const local=artwork.get(mint)
+        const coin={mint,name:row.name||local?.name,symbol:row.symbol||local?.symbol,seen:row.seen||0,
+          icon:validIcon(row.icon)?row.icon:validIcon(local?.icon)?local.icon:null}
+        const {cap,weight}=row.market||{}
+        const metric=Number.isFinite(cap)&&cap>0&&Number.isFinite(weight)&&weight>0?{cap,weight}:{}
+        coins.set(mint,{...coin,...metric,selected:mint===requested})
+        cache.push({...coin,quote:'',launchQuote:cfg.ca,synced:true})
       }
       save(cache).catch(()=>{})
-      if(page.next&&(!validMint(page.next)||page.next<=after))break
+      if(page.next&&(!validMint(page.next)||page.next<=after))throw Error('Invalid cursor')
       after=page.next
     }while(after)
-    paint()
-  }catch{}
-  const ids=[...coins.keys()]
-  for(let i=0;i<ids.length;i+=40){
-    const matches=await launchMetadata(ids.slice(i,i+40)).catch(()=>[])
+  }catch{unavailable=true}
+  paint()
+  if(!coins.size)return
+
+  async function checkVenues(){
+    const results=await venues(cfg).catch(()=>new Map())
     if(version!==revision)return
-    const updates=[]
-    for(const match of matches){
-      const c=coins.get(match.mint)
-      if(!c)continue
-      const icon=c.icon?.startsWith('data:')?c.icon:match.icon||c.icon
-      const row={...c,...defined(match),icon,name:c.name||match.name,symbol:c.symbol||match.symbol}
-      coins.set(c.mint,row)
-      updates.push({quote:c.launched?'':cfg.ca,mint:c.mint,name:row.name,symbol:row.symbol,icon})
+    for(const coin of coins.values()){
+      const current=results.get(coin.mint)
+      coin.venue=current?.venue||'Last verified on Pump'
+      coin.address=current?.address
+      coin.name||=current?.name
+      coin.symbol||=current?.symbol
     }
-    if(updates.length){save(updates).catch(()=>{});paint()}
+    paint()
   }
+  async function checkMarkets(){
+    const ids=[...coins.keys()]
+    for(let i=0;i<ids.length;i+=40){
+      const matches=await launchMetadata(ids.slice(i,i+40)).catch(()=>[])
+      if(version!==revision)return
+      const updates=[]
+      for(const match of matches){
+        const coin=coins.get(match.mint)
+        coin.name||=match.name
+        coin.symbol||=match.symbol
+        coin.icon||=match.icon
+        coin.price=match.price
+        coin.cap??=match.cap
+        const {mint,name,symbol,icon}=coin
+        updates.push({quote:'',launchQuote:cfg.ca,mint,name,symbol,icon})
+      }
+      if(updates.length){save(updates).catch(()=>{});paint()}
+    }
+  }
+  await Promise.all([checkVenues(),checkMarkets()])
 }

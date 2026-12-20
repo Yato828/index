@@ -8,7 +8,7 @@
   let phase=0,art,prepared=false,upload=false,published='',busy=false
   const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint'),retry=$('#check-quote')
   const registry=import('./registry.mjs?v=11')
-  const historyModule=import('./history.mjs?v=11')
+  const historyModule=import('./history.mjs?v=12')
   const pump=()=>import('./pump-bundle.js?v=11')
   let eligible=null,quoteVersion=0
 
@@ -84,7 +84,7 @@
       if(!checked.pump)throw Error()
       notice.textContent=checked.registered?'Pump launch registered with MEMAQ.':'Pump pair verified.'
     }catch{
-      notice.textContent='Token confirmed. Pair check pending. Check the pairs board without relaunching.'
+      notice.textContent='Token confirmed. Pair check pending. Check the launch feed without relaunching.'
     }
   }
   const map=$('.map')
@@ -339,8 +339,8 @@
       const link=document.createElement('a')
       link.href='#/index/'+item.id;link.textContent=stored?'Open saved index →':'Open session-only index →'
       const pairing=document.createElement('a')
-      pairing.href='./?pair='+tx.mint+'#pairs'
-      pairing.textContent='View $MEMAQ pairs →'
+      pairing.href='./?pair='+tx.mint+'#launches'
+      pairing.textContent='View your launch →'
       result.append(link,document.createElement('br'),pairing)
       const progress=document.createElement('span')
       progress.textContent='Saving to the public launch feed…'
@@ -352,7 +352,7 @@
         const {enrollment}=await request(target,'rewards',{token:tx.mint})
         if(!enrollment)return
         progress.append(' Verified launch #'+enrollment.ordinal+'.')
-        if(enrollment.eligible)progress.append(' Base weight 1× for future funded rounds.')
+        if(enrollment.eligible)progress.append(' Market cap sets your fee weight for future funded rounds.')
         if(enrollment.sponsorReview)progress.append(' Eligible for sponsor review. A refund requires approval.')
         if(enrollment.eligible||enrollment.sponsorReview){
           const rewards=document.createElement('a')
