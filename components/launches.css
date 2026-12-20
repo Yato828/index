@@ -1,0 +1,49 @@
+#launches{padding-bottom:clamp(36px,5vw,70px)}
+.launch-heading,.launch-empty,.launch-tile,.launch-group,.launch-belt{display:flex;align-items:center}
+.launch-heading{justify-content:space-between;gap:12px;margin-bottom:24px}
+.launch-heading button{font-weight:700;color:var(--blue);flex:none}
+.launch-empty{gap:24px;background:linear-gradient(110deg,#eff7ff,#dceeff);border-radius:24px;padding:32px}
+.launch-empty strong{font-size:22px;letter-spacing:-.04em}
+.launch-empty p,.launch-copy small{color:var(--sub)}
+.launch-empty .btn{margin-left:auto;flex:none}
+.launch-orb,.launch-icon{display:grid;place-items:center;flex:none;width:80px;height:80px;border-radius:50%;background:white;box-shadow:0 8px 20px #1052c624;color:var(--blue);font-weight:850}
+.launch-orb{position:relative;animation:orbRise 3s ease-in-out infinite alternate}
+.launch-orb:before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px dashed #8fc2ff;animation:orbSpin 24s linear infinite}
+.launch-orb img{width:60%}
+.launch-window{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.launch-belt{width:max-content;animation:launchScroll linear infinite;padding:10px 0}
+.launch-group{gap:16px;padding-right:16px}
+.launch-tile{width:300px;min-width:0;gap:18px;border-radius:24px;background:linear-gradient(120deg,#e4f1ff,#f5faff);padding:22px 18px;transition:box-shadow .2s}
+.launch-tile:hover{box-shadow:inset 0 0 0 2px #83baff}
+.launch-icon{width:86px;height:86px;overflow:hidden}
+.launch-icon img{width:100%;height:100%;object-fit:cover}
+.launch-copy{display:grid;min-width:0}
+.launch-copy>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.launch-copy span{color:var(--blue);font-weight:750;font-size:13px}
+.launch-copy strong{font-size:24px;letter-spacing:-.05em}
+.launch-copy b{font-size:15px}
+.launch-copy small{margin-top:6px;font-size:13px}
+.launch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px;margin-top:24px}
+.launch-grid .launch-tile{width:100%}
+@keyframes launchScroll{to{transform:translateX(-50%)}}
+@keyframes orbRise{to{transform:translateY(-7px)}}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){
+ .launch-heading h2{font-size:26px}
+ .launch-heading button{font-size:13px}
+ .launch-empty{flex-direction:column;text-align:center;padding:32px 18px;gap:16px}
+ .launch-empty strong{font-size:19px}
+ .launch-empty p{font-size:15px;margin-top:6px}
+ .launch-empty .btn{margin:auto}
+ .launch-orb{height:58px;width:58px}
+}
+@media(prefers-reduced-motion:reduce){
+ .launch-window{overflow:auto;mask-image:none}
+ .launch-group[aria-hidden=true]{display:none}
+}
+
+.launch-window.solo{mask-image:none}
+.solo .launch-belt{width:100%;animation:none}
+.solo .launch-group{width:100%;padding:0}
+.solo .launch-tile{width:100%}
+.solo .launch-icon{animation:orbRise 3s ease-in-out infinite alternate}

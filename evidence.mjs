@@ -6,7 +6,19 @@ const inspectPump = async (token, mint) => {
   const {inspectPair} = await import('./pump-bundle.js?v=6')
   return inspectPair(token, mint)
 }
-const scan = args => discover({...args, signal:AbortSignal.timeout(timeout)})
+async function scan(args){
+  if(!args.token)return discover({...args,signal:AbortSignal.timeout(timeout)})
+  // The Raydium index can lag behind a new pool. Verify the standard PDA directly.
+  const [api,chain]=await Promise.allSettled([
+    discover({...args,signal:AbortSignal.timeout(timeout-500)}),
+    import('./cpmm-bundle.js').then(({inspectPool})=>inspectPool(args.token,args.mint,
+      typeof window==='undefined'?process.env.SOLANA_RPC:undefined))
+  ])
+  if(api.status==='rejected'&&!chain.value)throw api.reason
+  const data=api.value||{pools:[],partial:true}
+  if(chain.value&&!data.pools.some(p=>p.address===chain.value.address))data.pools.push(chain.value)
+  return data
+}
 
 // The same rules apply on Pages and on the API. Never derive membership,
 // a creator or a fee entitlement from the caller's symbol or wallet.

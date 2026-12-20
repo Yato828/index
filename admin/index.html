@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Contract address · MEMAQ Admin</title>
+<link rel="icon" href="../symbol.svg">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../memaq.css?v=8">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main>
+  <form id="ca-form" inert>
+    <a class="brand" href="../" aria-label="MEMAQ home"><img src="../symbol.svg" alt=""><span>MEMAQ</span></a>
+    <h1 id="ca-title">Contract address</h1>
+    <p>Changes both CA badges and the quote for pairs and launches. Verify the mint independently before saving.</p>
+    <label for="ca-input">Solana token mint</label>
+    <textarea id="ca-input" rows="2" maxlength="44" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Paste the full mint address" required></textarea>
+    <label for="ca-password">Admin password</label>
+    <input id="ca-password" type="password" autocomplete="current-password" required>
+    <p id="ca-status" role="status"></p>
+    <div class="row"><button type="button" id="ca-remove" hidden>Remove address</button><button type="submit" class="btn primary">Save address</button></div>
+  </form>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

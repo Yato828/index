@@ -10,8 +10,21 @@
   const query=$('#asset-query')
   const quote=$('#quote'),custom=quote.querySelector('[value=memaq]')
   const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint')
-  const registry=import('./registry.mjs?v=6')
+  const registry=import('./registry.mjs?v=9')
+  const historyModule=import('./history.mjs?v=9')
   let eligible=null,quoteVersion=0
+  registry.then(async({settings,followMint})=>{
+    let prior
+    followMint((await settings()).api,mint=>{
+      if((prior!==undefined&&prior!==mint)||(eligible&&eligible.ca!==mint)){
+        eligible=null
+        custom.disabled=true
+        quoteVersion++
+        if(!busy&&!prepared)checkOptions()
+      }
+      prior=mint
+    })
+  }).catch(()=>{})
   function quoteDetails(){
     if(!eligible)return
     const memaq=quote.value==='memaq'
@@ -35,7 +48,7 @@
         quoteNote.textContent='SOL launches are available. The official $MEMAQ mint is pending.'
         return
       }
-      const {checkQuote}=await import('./pump-bundle.js?v=6')
+      const {checkQuote}=await import('./pump-bundle.js?v=7')
       const info=await checkQuote(cfg.ca)
       if(version!==quoteVersion||busy||prepared)return
       if(!info.ready||info.mint!==cfg.ca)throw Error()
@@ -150,7 +163,7 @@
     if(art)img.src=art
     else img.removeAttribute('src')
     $('#remove-image').hidden=!file
-    published='';preview()
+    published='';storage(host&&art);preview()
     if(art)pop($('#center-token'))
   }
   field('image').onchange=artwork
@@ -250,7 +263,7 @@
       b.type='button'
       b.dataset.mint=v.mint
       if(!before.has(v.mint))b.classList.add('fresh')
-      b.title=v.mint+(v.updated?' · Snapshot retrieved '+new Date(v.updated).toLocaleString('en-US'):'')
+      b.title=v.mint
       b.setAttribute('aria-label','Remove '+v.symbol+', '+capText(v)+', starting multiplier 1×')
       b.textContent='$'+v.symbol+' · '+capText(v)+' · 1×  ✕'
       b.onclick=()=>{members=members.filter(o=>o.mint!==v.mint);sync()}
@@ -300,10 +313,12 @@
   query.oninput=()=>{revision++;clearTimeout(timer);timer=setTimeout(search,350)}
   query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search()}}
   $('#cats').onclick=()=>{members=suggestions.slice();sync()}
+  let host=''
   function storage(enabled){
     upload=!!enabled
+    $('#logo-hint').textContent=(upload?'':'Preview only · ')+'PNG, JPG or WebP up to 2 MB'
     $('#manual').hidden=upload
-    $('#storage-note').textContent=(upload?'Launch publishes your logo and metadata to IPFS before signing. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. No listing bonus is paid.'
+    $('#storage-note').textContent=(upload?'Your logo and metadata will be public on the MEMAQ server before signing, even if you cancel. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. No listing bonus is paid.'
   }
   function go(n){
     if(busy||prepared)return
@@ -360,7 +375,14 @@
   $$('[data-launch]').forEach(b=>b.onclick=()=>open())
   $('#cats').hidden=true
   go(0)
-  const ready=Market.find().then(data=>storage(data.upload)).catch(()=>storage(false))
+  async function initializeStorage(){
+    const {api}=await (await registry).settings()
+    if(!api)return storage(false)
+    const response=await fetch(api+'/api/capabilities',{credentials:'omit',signal:AbortSignal.timeout(5000)})
+    if(response.ok&&(await response.json()).upload===true)host=api
+    storage(host&&art)
+  }
+  const ready=initializeStorage().catch(()=>storage(false))
   submit.disabled=true
   ready.finally(()=>submit.disabled=false)
   $('#download').onclick=()=>{
@@ -422,33 +444,59 @@
         result.textContent='Publishing metadata…'
         const payload=new FormData()
         for(const [k,v] of Object.entries({...data,image:file}))payload.append(k,v)
-        published=uri=(await Market.request('metadata',{method:'POST',body:payload})).uri
+        const response=await fetch(host+'/api/metadata',{method:'POST',body:payload,
+          credentials:'omit',redirect:'error',signal:AbortSignal.timeout(25000)})
+        const resultData=await response.json()
+        if(!response.ok)throw Error(resultData.error||'Upload unavailable.')
+        if(!resultData.uri?.startsWith(host+'/api/media/'))throw Error('Unexpected metadata address.')
+        published=uri=resultData.uri
       }
       assertActive()
       if(!uriOK(uri)||bytes(uri)>200)throw Error('Enter a valid metadata URI.')
       result.textContent='Checking the token creation transaction on Solana…'
-      const {prepare}=await import('./pump-bundle.js?v=6')
+      const {prepare}=await import('./pump-bundle.js?v=7')
       tx=await prepare({address,name,symbol,uri,...(cfg?{quoteMint:cfg.ca}:{})})
       if(tx.quoteMint!==(cfg?.ca??null))throw Error('Unexpected trading pair. Signing cancelled.')
       assertActive()
       if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
       submit.textContent='Waiting for wallet…'
       result.textContent='$'+symbol+' / '+(cfg?'$MEMAQ':'SOL')+' · Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
-      await tx.send(async t=>{
+      const feed=await historyModule
+      const target=await feed.beginLaunch(tx.mint).catch(()=>{throw Error('The registry could not reserve this launch. Try again before signing.')})
+      assertActive()
+      const signature=await tx.send(async t=>{
         await assertQuote(cfg)
         assertActive()
         if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
-        return GodWallet.sign(t,address)
+        const signed=await GodWallet.sign(t,address)
+        await assertQuote(cfg)
+        assertActive()
+        if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
+        return signed
       },signature=>{
         sent=true
+        if(target)feed.queueLaunch(target,tx.mint,signature).catch(()=>{})
         submit.textContent='Confirming on Solana…'
         result.innerHTML='<a target="_blank" rel="noopener" href="https://solscan.io/tx/'+encodeURIComponent(signature)+'">View transaction ↗</a>'
       })
       confirmed=true
       result.insertAdjacentHTML('afterbegin','Token created. <a target="_blank" rel="noopener" href="https://pump.fun/coin/'+tx.mint+'">Open on pump.fun ↗</a> · ')
-      const item={id:tx.mint,launchMint:tx.mint,quoteMint:tx.quoteMint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
+      const item={id:tx.mint,signature:target?signature:null,launchMint:tx.mint,quoteMint:tx.quoteMint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
+      // Store a small local copy only after confirmation. A missing logo never blocks saving.
+      if(art)try{
+        const image=$('.artwork img')
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=192
+        const side=Math.min(image.naturalWidth,image.naturalHeight)
+        if(side){
+          canvas.getContext('2d').drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,192,192)
+          item.thumbnail=canvas.toDataURL('image/webp',.8)
+        }
+      }catch{}
+      const sync=feed.saveLaunch(item,target)
       saved.unshift(item)
-      const stored=persist()
+      let stored=persist()
+      if(!stored&&item.thumbnail){delete item.thumbnail;stored=persist()}
       observeMarket(item)
       result.append(document.createElement('br'))
       const link=document.createElement('a')
@@ -457,6 +505,12 @@
       pairing.href='./?pair='+tx.mint+'#pairs'
       pairing.textContent='Check $MEMAQ pair →'
       result.append(link,document.createElement('br'),pairing)
+      if(target){
+        const progress=document.createElement('span')
+        progress.textContent='Saving to the public launch feed…'
+        result.append(document.createElement('br'),progress)
+        sync.then(ok=>{progress.textContent=ok?'Saved to the public launch feed.':'Feed verification pending. Keep your transaction link.'})
+      }
       if(cfg){
         const notice=document.createElement('span')
         result.append(document.createElement('br'),notice)
@@ -464,7 +518,7 @@
       }
     }catch(err){
       if(confirmed)result.append(' Token confirmed. The local index could not be saved.')
-      else if(sent)result.prepend('Confirmation unsuccessful. Check the transaction before retrying. ')
+      else if(sent)result.prepend(err.message+' ')
       else result.textContent=(err.code===4001?'Signature declined.':err.message||'Launch failed.')+(tx?' Check the mint before retrying: '+tx.mint:'')
     }finally{
       window.removeEventListener('hashchange',interrupt)

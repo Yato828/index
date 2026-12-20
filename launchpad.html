@@ -42,16 +42,16 @@
     <section>
       <h2>How a coin enters MEMAQ</h2>
       <p>On <a href="./#pairs">the pairs board</a>, look up a Solana mint. A match requires a Pump curve created against the official $MEMAQ mint or a Raydium CPMM pool with both reserves funded. Anyone can create a pool. A match says nothing about the project’s safety or who owns liquidity.</p>
-      <p>For a new coin, the $MEMAQ option is enabled only after Pump confirms eligibility. An existing coin keeps its original quote and can have a separate pool. Setting up a Raydium pool requires both tokens, a starting price, fees and a separate signature on Raydium.</p>
-      <p>Before the official mint is published, only SOL launches and sample weights are available. Without a shared registry, saved Pump checks stay in this browser. Raydium data can lag. Check the full token addresses.</p>
-      <p>Joining pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss. <a href="./#fees">Compare fee examples</a>.</p>
+      <p>For a new coin, the $MEMAQ option is enabled only after Pump confirms eligibility. An existing coin keeps its original quote and can have a separate pool. Setting up a Raydium pool requires both tokens, a starting price, fees and a separate wallet signature. Review the simulated pool creation in MEMAQ or use Raydium directly.</p>
+      <p>Until pairs are found, the explorer labels its sample coins. Once pairs appear, weights use each coin’s share of their combined market cap. Weights stay blank if any cap is missing. Without a shared registry, saved Pump checks stay in this browser. Raydium data can lag. Check the full token addresses.</p>
+      <p>Joining pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss.</p>
     </section>
     <section>
       <h2>Launching a coin</h2>
       <ol>
-        <li>Choose a name and ticker. Add a description and optional links. Your local logo file is a preview.</li>
+        <li>Choose a name and ticker. Add a description and optional links. With server uploads enabled, your logo and metadata become public before signing. Without uploads, your file is a local preview.</li>
         <li>Choose one to five Solana tokens to follow. Check their mint addresses, since different tokens can share the same ticker.</li>
-        <li>Host your logo publicly, paste its URL and download the metadata JSON. Publish that file and enter its URI. If you already have a public metadata file, use its URI directly.</li>
+        <li>If asked for a metadata URI, host your logo publicly, paste its URL and download the metadata JSON. Publish that file and enter its URI. If you already have a public metadata file, use its URI directly.</li>
         <li>Review the wallet request. Signing creates a permanent token on Solana mainnet through pump.fun, with no initial purchase. Network fees and rent apply.</li>
       </ol>
     </section>
@@ -87,7 +87,7 @@
             <label>Ticker<span class="currency">$<input name="symbol" maxlength="13" placeholder="CATS" required></span></label>
           </div>
         </div>
-        <div class="hint row"><span>Preview only · PNG, JPG or WebP up to 2 MB</span><button id="remove-image" type="button" hidden>Remove logo</button></div>
+        <div class="hint row"><span id="logo-hint">Preview only · PNG, JPG or WebP up to 2 MB</span><button id="remove-image" type="button" hidden>Remove logo</button></div>
         <label class="description">Description <textarea rows="2" name="description" maxlength="500" placeholder="What is your project about?"></textarea></label>
         <div class="socials">
           <label>Website<input type="url" name="website" placeholder="https://" maxlength="300"></label>
@@ -189,7 +189,7 @@
 </dialog>
 
 <script src="wallet.js?v=64dad36690"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 <script>
   // Direct visits open the launchpad. A saved index is only available in its original browser.
   function checkRoute(){
@@ -204,7 +204,7 @@
 </script>
 <script src="build.js?v=6"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=6"></script>
+<script src="launch.js?v=10"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')

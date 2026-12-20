@@ -40,13 +40,9 @@ document.addEventListener('keydown',e=>{
   if(!panel.hidden){toggle(panel,filters,false);filters.focus()}
   if(nav.classList.contains('show')){toggle(nav,menu,false);menu.focus()}
 })
-const info=$('#info')
-$('#about').onclick=()=>info.showModal()
-$('#info .close').onclick=()=>info.close()
 const money=(n,compact=false)=>!Number.isFinite(n)?'—':n.toLocaleString('en-US',{
   style:'currency',currency:'USD',notation:compact?'compact':'standard',maximumSignificantDigits:compact?3:4
 })
-const formatDate=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const symbol=c=>String(c.symbol||c.mint.slice(0,5)).replace(/^\$+/,'').toUpperCase()
 function pct(value){
   if(!Number.isFinite(value))return make('span','','—')
@@ -58,19 +54,23 @@ function picture(c){
   const img=make('img')
   img.alt=''
   img.onerror=()=>img.remove()
-  img.src=basket.get(c.mint)?.icon||c.icon
+  const src=basket.get(c.mint)?.icon||c.icon
+  if(src)img.src=src
+  else img.hidden=true
   return img
 }
 function tape(coins){
   const wrap=$('#ticker')
+  wrap.replaceChildren()
+  wrap.parentElement.hidden=false
   if(!coins.length){wrap.parentElement.hidden=true;return}
-  $('#tape-date').textContent=formatDate(coins[0].updated)
+  const repeated=Array.from({length:Math.ceil(9/coins.length)},()=>coins).flat()
   for(const copy of [false,true]){
     const line=make('div','strip')
     if(copy)line.setAttribute('aria-hidden',true)
-    for(const c of coins){
+    for(const c of repeated){
       const b=make('button')
-      b.title='Preview '+symbol(c)+' / $MEMAQ · '+formatDate(c.updated)
+      b.title='Preview '+symbol(c)+' / $MEMAQ'
       b.tabIndex=-1
       b.onclick=()=>launchPair(c)
       b.append(picture(c),symbol(c),pct(c.change))
@@ -102,7 +102,7 @@ const reveal=new IntersectionObserver(entries=>{
   }
 },{rootMargin:'0px 0px 40px'})
 for(const element of document.querySelectorAll('.toolbar,.story,.steps details,footer .brand'))reveal.observe(element)
-let sample=[],total=0,offset=0,showingCatalog=false,all=false,sort='cap',direction=-1,revision=0
+let indexed=false,marketState='',sample=[],total=0,offset=0,showingCatalog=false,all=false,sort='cap',direction=-1,revision=0
 function addRow(c,rank,catalog){
   const row=make('tr')
   row.dataset.mint=c.mint
@@ -120,17 +120,17 @@ function addRow(c,rank,catalog){
   coin.title=c.mint
   coin.onclick=()=>launchPair(c)
   cell(coin)
-  const date=c.updated?formatDate(c.updated):'No quote available'
-  cell(money(c.price)).title=date
-  cell(pct(c.change)).title=date
-  cell(money(c.cap,true)).title=date
+  cell(money(c.price))
+  cell(pct(c.change))
+  cell(money(c.cap,true))
   const weight=cell('','weight')
-  if(!catalog){
+  if(!catalog&&(!total||!Number.isFinite(c.cap)))weight.textContent='—'
+  else if(!catalog){
     const ratio=c.cap/total,bar=make('span','bar'),fill=make('i')
     fill.style.width=ratio*100+'%'
     bar.append(fill)
     weight.append(bar,(ratio*100).toFixed(2)+'%')
-  }else weight.textContent=c.date?formatDate(c.date):'—'
+  }else weight.textContent=c.mint.slice(0,4)+'…'+c.mint.slice(-4)
   const btn=make('button','pair')
   btn.setAttribute('aria-label','Preview pair for '+symbol(c))
   btn.append(glyph('link'),make('span','','Pair'))
@@ -141,7 +141,7 @@ function addRow(c,rank,catalog){
 async function render(){
   const version=++revision
   const q=query.value.trim().replace(/^\$/,'').toLowerCase()
-  let coins=sample.filter(c=>[c.name,c.symbol,c.mint].some(v=>v.toLowerCase().includes(q)))
+  let coins=sample.filter(c=>[c.name,c.symbol,c.mint].some(v=>String(v||'').toLowerCase().includes(q)))
   const searchAll=all||!!q&&!coins.length
   let more=false
   if(searchAll){
@@ -166,9 +166,9 @@ async function render(){
     b.className=b.dataset.sort===sort?(direction===1?'sorted asc':'sorted'):''
     b.parentElement.setAttribute('aria-sort',b.dataset.sort===sort?(direction===1?'ascending':'descending'):'none')
   })
-  $('th.weight').textContent=searchAll?'Migrated':'Weight'
-  $('#stamp').textContent=searchAll?'Migration catalog · Quotes may be stale':'Sample coins · Snapshot '+(sample.length?formatDate(sample[0].updated):'unavailable')
-  $('#switch').textContent=searchAll?'← Index preview':'Explore all coins →'
+  $('th.weight').textContent=searchAll?'Mint':'Weight'
+  $('#stamp').textContent=searchAll?'Migration catalog · Quotes may be stale':marketState||'Sample coins · Quotes may be stale'
+  $('#switch').textContent=searchAll?'← Back to index':'Explore all coins →'
   $('#pager').hidden=!searchAll||!offset&&!more
   $('#prev').disabled=offset===0
   $('#next').disabled=!more
@@ -208,10 +208,46 @@ document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{
   offset=0
   render()
 })
-window.featured.then(coins=>{
-  sample=coins
-  total=sample.reduce((n,c)=>n+c.cap,0)
-  tape(sample)
-  render()
+let indexRows=[],marketRevision=0
+async function refreshIndex(){
+  const version=++marketRevision
+  const featured=await window.featured
+  if(version!==marketRevision)return
+  const members=indexRows.length>0
+  const rows=members?indexRows.map(row=>({...basket.get(row.mint),...row})):featured
+  const paint=(coins,state)=>{
+    indexed=members
+    window.memaqMembers=members?new Map(coins.map(c=>[c.mint,c])):null
+    sample=coins
+    total=coins.every(c=>Number.isFinite(c.cap)&&c.cap>0)?coins.reduce((n,c)=>n+c.cap,0):0
+    marketState=state
+    const label=members?'MEMAQ pairs':'Sample coins'
+    $('#scope option[value=index]').textContent=label
+    $('#ticker').parentElement.setAttribute('aria-label',label+' · 24-hour changes')
+    tape(coins.filter(c=>Number.isFinite(c.change)).slice(0,30))
+    render()
+  }
+  const label=members?'MEMAQ pairs':'Sample coins'
+  if(!sample.length||indexed!==members||sample.length!==rows.length||rows.some((c,i)=>sample[i]?.mint!==c.mint))
+    paint(members?rows.map(({mint,name,symbol,icon})=>({mint,name,symbol:symbol||mint.slice(0,6),icon})):rows,label+' · Fetching quotes')
+  const latest=new Map()
+  for(let i=0;i<rows.length;i+=40){
+    const matches=await Market.launchMetadata(rows.slice(i,i+40).map(c=>c.mint)).catch(()=>[])
+    if(version!==marketRevision)return
+    for(const c of matches)latest.set(c.mint,c)
+  }
+  const coins=rows.map(row=>{
+    const data=latest.get(row.mint)
+    if(!data)return members?{mint:row.mint,name:row.name,symbol:row.symbol||row.mint.slice(0,6),icon:row.icon}:row
+    return {...row,...data,icon:row.icon||data.icon,name:data.name||row.name}
+  })
+  const complete=coins.every(c=>Number.isFinite(c.cap)&&c.cap>0)
+  paint(coins,label+(latest.size===rows.length&&complete?' · Jupiter quotes':' · Quotes may be missing or stale'))
+}
+window.addEventListener('registry-coins',e=>{
+  indexRows=e.detail
+  refreshIndex()
 })
+refreshIndex()
+setInterval(()=>{if(!document.hidden)refreshIndex()},60000)
 window.addEventListener('catalog-ready',()=>{if(all||query.value)render()})

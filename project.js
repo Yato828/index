@@ -1,47 +1,48 @@
-'use strict'
-;(()=>{
-  const panels=document.querySelectorAll('.project-links')
-  const message=document.getElementById('project-message')
-  let timer,last=''
-  function notify(text){
-    clearTimeout(timer)
-    message.textContent=text
-    message.hidden=false
-    timer=setTimeout(()=>{message.hidden=true},2400)
+import {settings,config,followMint} from './registry.mjs?v=9'
+
+const badges=document.querySelectorAll('.ca-badge')
+const get=id=>document.getElementById(id)
+const message=get('project-message')
+const compact=matchMedia('(max-width: 900px)')
+let mint,api,timer,loading=true
+
+function notify(text){
+  clearTimeout(timer)
+  message.hidden=false
+  message.textContent=text
+  timer=setTimeout(()=>{message.hidden=true},2500)
+}
+function render(){
+  for(const badge of badges){
+    badge.disabled=!mint
+    const text=mint?(compact.matches?mint.slice(0,8)+'…'+mint.slice(-8):mint):loading?'Loading…':mint===''?'Coming soon':'Unavailable'
+    badge.querySelector('span').textContent=text
+    badge.title=mint||'Solana contract address'
+    badge.setAttribute('aria-label',mint?'Copy contract address '+mint:'Contract address '+text)
   }
-  function render({ca,x}){
-    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca||''))ca=''
-    if(!/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}$/.test(x||''))x=''
-    if(last===ca+'|'+x)return
-    last=ca+'|'+x
-    window.memaqMint=ca
-    for(const panel of panels){
-      const copy=panel.querySelector('.contract'),social=panel.querySelector('.x-link')
-      copy.disabled=!ca
-      copy.title=ca||'$MEMAQ contract address coming soon'
-      copy.setAttribute('aria-label',ca?'Copy $MEMAQ contract address '+ca:copy.title)
-      copy.querySelector('span').textContent=ca?ca.slice(0,5)+'…'+ca.slice(-5):'Mint pending'
-      copy.onclick=async()=>{
-        if(!ca)return
-        try{await navigator.clipboard.writeText(ca);notify('$MEMAQ address copied')}
-        catch{window.prompt('Copy $MEMAQ contract address',ca)}
-      }
-      social.title=x?'MEMAQ on X':'X profile coming soon'
-      social.setAttribute('aria-label',social.title)
-      social.setAttribute('aria-disabled',String(!x))
-      if(x)social.href=x
-      else social.removeAttribute('href')
-    }
-  }
-  const registry=import('./registry.mjs?v=6')
-  async function refresh(){
-    if(document.hidden)return
-    try{
-      render(await (await registry).config())
-    }catch{render({})}
-  }
-  render({})
-  refresh()
-  setInterval(refresh,60000)
-  document.addEventListener('visibilitychange',refresh)
-})()
+}
+function sync(value){
+  const changed=mint!==undefined&&value!==mint
+  loading=false
+  mint=value
+  render()
+  if(changed)window.dispatchEvent(new Event('mint-changed'))
+}
+compact.onchange=render
+for(const badge of badges)badge.onclick=async()=>{
+  if(!mint)return
+  const address=mint
+  try{await navigator.clipboard.writeText(address);notify('Contract address copied')}
+  catch{window.prompt('Copy this Solana mint',address)}
+}
+render()
+try{
+  const cfg=await settings()
+  api=cfg.api
+  const social=document.querySelector('.x-link')
+  if(/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}$/.test(cfg.x))social.href=cfg.x
+  if(api){
+    try{sync((await config()).ca)}
+    finally{followMint(api,sync)}
+  }else sync(cfg.ca)
+}catch{loading=false;render()}

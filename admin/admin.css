@@ -1,0 +1,18 @@
+body{min-height:100svh;display:grid;place-items:center;padding:32px 16px;background:url(../clouds.webp) center bottom / cover no-repeat,linear-gradient(#89bfff,#edf7ff)}
+main{width:min(100%,510px);min-width:0}
+#ca-form{background:white;padding:clamp(20px,5vw,40px);border-radius:28px;box-shadow:var(--shadow)}
+#ca-form .brand{width:fit-content;color:var(--blue)}
+#ca-form .brand span{color:var(--ink);font-size:22px}
+#ca-form h1{font:780 32px/1.15 "DM Sans",sans-serif;letter-spacing:-.05em}
+#ca-form p{color:var(--sub)}
+#ca-form #ca-status.success{color:#057751}
+#ca-title{margin-top:28px}
+#ca-form p{margin:10px 0 22px}
+#ca-form label{display:block;font-size:14px;font-weight:700;margin:16px 0 7px}
+#ca-form textarea,#ca-password{display:block;width:100%;border:1px solid #cbd9ef;border-radius:14px;background:#f7faff;padding:13px 14px;font-size:16px;resize:none;overflow-wrap:anywhere}
+#ca-form textarea{font-family:ui-monospace,monospace}
+#ca-form #ca-status{font-size:14px;color:#b12045;margin:12px 0}
+#ca-form .row:last-child{margin-top:24px;flex-wrap:wrap;gap:12px}
+#ca-form .primary{margin-left:auto;height:46px;font-size:16px}
+#ca-remove{color:#b12045;font-size:14px;font-weight:650}
+@media(max-width:440px){#ca-form .row:last-child{flex-direction:column-reverse}#ca-form .primary{width:100%}}

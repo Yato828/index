@@ -12,12 +12,14 @@
 <link rel="preload" as="image" href="wordmark.svg">
 <link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css?v=6">
-<link rel="stylesheet" href="pairs.css?v=6">
-<link rel="stylesheet" href="fees.css?v=6">
+<link rel="stylesheet" href="memaq.css?v=8">
+<link rel="stylesheet" href="launches.css?v=8">
+<link rel="stylesheet" href="pairs.css?v=11">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
+<link rel="stylesheet" href="pairing-story.css">
+<link rel="stylesheet" href="address.css?v=2">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,7 +40,7 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       <a href="#index" class="active">Index</a>
       <a href="launchpad.html#/launch">Launchpad</a>
       <a href="launchpad.html#/build">Build index</a>
-      <a href="#flywheel">Flywheel</a>
+      <a href="#pairing">How pairing works</a>
       <a href="launchpad.html#/docs">Docs <svg><use href="#out"/></svg></a>
     </nav>
     <div class="tools">
@@ -68,20 +70,22 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       <div class="pitch">
         <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Built on Solana</div>
         <h1><span class="wordmark"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></span><span>The Memecoin Index</span></h1>
-        <p>Pair your coin with <b>$MEMAQ</b> to join the index.</p>
+        <p>Pair your coin with <b>$MEMAQ</b>. <a href="#pairing">See how ↓</a></p>
         <div class="actions">
           <button class="btn primary" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
           <a href="launchpad.html#/launch" class="btn">Launch a coin <svg><use href="#out"/></svg></a>
         </div>
+        <button type="button" class="ca-badge" disabled aria-label="Solana contract address">
+          <strong>CA</strong><span>Coming soon</span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
+        </button>
       </div>
     </div>
   </section>
-  <aside class="tape" aria-label="24-hour price changes in the sample index"><span id="tape-date"></span><div id="ticker"></div></aside>
+  <aside class="tape" aria-label="24-hour price changes in the sample index"><div id="ticker"></div></aside>
   <section id="index" class="wrap board">
     <div class="toolbar">
       <div class="board-title">
         <h2>Index explorer</h2>
-        <button class="tag" id="about" aria-haspopup="dialog" title="About the preview">Preview <span>i</span></button>
       </div>
       <div class="controls">
         <label class="finder"><svg><use href="#search"/></svg><input type="search" id="query" aria-label="Search coins" placeholder="Search coins or mint" autocomplete="off"></label>
@@ -106,6 +110,41 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       </div>
     </div>
   </section>
+  <section class="wrap" id="launches" aria-label="Memecoin launches"></section>
+  <section id="pairing" aria-label="How pairing works">
+    <div class="wrap chapters">
+      <article class="current">
+        <div id="fund" class="chapter">
+          <a href="#discover">01 / 03 &nbsp; How pairing works ↓</a>
+          <h2>Two tokens, <br>one pool.</h2>
+          <p>Take $WIF as an example. Once the official $MEMAQ mint is available, check for a WIF/MEMAQ pool on Raydium.</p>
+          <p>If there’s no pool, a liquidity provider can deposit both tokens. Their starting ratio sets the first price.</p>
+          <button class="btn primary" data-pair>Check a pair <svg><use href="#link"/></svg></button>
+        </div>
+        <figure aria-label="Example of WIF and MEMAQ deposits into one pool"></figure>
+      </article>
+      <article>
+        <div id="discover" class="chapter">
+          <a href="#earn">02 / 03 &nbsp; Discovery ↓</a>
+          <h2>Get found beside other coins.</h2>
+          <p>MEMAQ checks both token addresses. A matching funded pool can appear on the pairs board, where people can share it or add your coin to a personal index.</p>
+          <p>Each coin has its own pool. Anyone holding $MEMAQ can swap directly for your token on Raydium.</p>
+          <small>Illustrative pairs. A listing doesn’t guarantee trades.</small>
+        </div>
+        <figure aria-label="Four separate example pairs with MEMAQ as the common quote"></figure>
+      </article>
+      <article>
+        <div id="earn" class="chapter">
+          <a href="#pairs">03 / 03 &nbsp; Trading fees ↓</a>
+          <h2>What could your share earn?</h2>
+          <p>In this example, 84% of each 0.25% swap fee stays in the pool for liquidity providers (LPs). On $10,000 of trades that’s $21 for all LPs. A 10% share earns $2.10 before costs.</p>
+          <small>Gross fees only. Listing alone pays $0. Price changes and costs can outweigh fees.</small>
+          <a href="#pairs">Explore pairs ↓</a>
+        </div>
+        <figure aria-label="Estimated pool fees and your share"></figure>
+      </article>
+    </div>
+  </section>
   <section class="wrap" id="pairs" aria-labelledby="pairs-title">
     <div class="pair-head"><div><h2 id="pairs-title">$MEMAQ pairs</h2>
       <p id="registry-status" role="status">Checking the official mint…</p></div>
@@ -114,7 +153,6 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
     <div id="registry-list"></div>
     <button id="more-pairs" hidden>Show more pairs ↓</button>
   </section>
-  <section id="fees" class="wrap"></section>
   <section id="flywheel">
     <div class="wrap wheel-layout">
       <div class="story">
@@ -131,37 +169,34 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       <div class="steps">
         <details open><summary>Pair an existing coin</summary><p>Check both mints against Raydium’s CPMM pools. If there’s no pair, a liquidity provider can fund both sides on Raydium once the official mint is available. Deposits are at risk.</p></details>
         <details><summary>Launch on MEMAQ</summary><p>When Pump accepts $MEMAQ as a quote, select it before signing to create a native pair. SOL launches need a separate pool to enter the index.</p></details>
-        <details><summary>Who gets the fees?</summary><p>Pump creator fees go to eligible recipients. Raydium pool fees accrue to liquidity providers. MEMAQ pays no listing bonus. Reinvesting platform revenue into pairs is a proposal. <a href="#fees">See the numbers ↑</a></p></details>
+        <details><summary>Who gets the fees?</summary><p>Pump creator fees go to eligible recipients. Raydium pool fees accrue to liquidity providers. MEMAQ pays no listing bonus. Reinvesting platform revenue into pairs is a proposal.</p></details>
       </div>
     </div>
   </section>
 </main>
 <footer class="wrap">
   <a class="brand" href="./"><img src="symbol.svg" width="40" height="30" alt=""><span>MEMAQ</span></a>
-  <div class="project-links"><button class="contract" disabled>$MEMAQ · <span>Mint pending</span></button><a class="x-link" target="_blank" rel="noopener noreferrer">X ↗</a></div>
-  <a href="avatar.png?v=3" download="MEMAQ.png">Download avatar</a>
-  <a href="launchpad.html#/build">Build an index</a>
-  <a href="launchpad.html#/docs">Docs</a>
+  <button type="button" class="ca-badge" disabled aria-label="Solana contract address">
+          <strong>CA</strong><span>Coming soon</span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
+        </button>
+  <div class="footer-tools">
+    <a class="x-link" target="_blank" rel="noopener noreferrer">X ↗</a>
+    <a href="launchpad.html#/build">Build an index</a>
+    <a href="launchpad.html#/docs">Docs</a>
+  </div>
 </footer>
-<dialog id="info" aria-labelledby="title-preview">
-  <div class="row"><h2 id="title-preview">Index preview</h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
-  <p>These ten sample coins from Jupiter show how the board works. Sample weights are independent of the pairs board.</p>
-  <p>Each weight is the coin’s market cap divided by the total market cap of the ten coins. The ticker shows their 24-hour price changes at the time of the snapshot.</p>
-  <p>Search the broader catalog to preview other pairs. Check the mint before using a coin, as tickers can repeat.</p>
-  <a href="launchpad.html#/docs">Read the docs ↗</a>
-</dialog>
 <dialog id="wallet-dialog" aria-labelledby="wallet-title">
   <div class="row"><h2 id="wallet-title">Connect Wallet</h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
   <p id="wallet-info"></p><div id="wallet-list"></div><p id="wallet-status" role="status"></p>
 </dialog>
 <div id="project-message" role="status" hidden></div>
-<script src="project.js?v=6"></script>
+<script type="module" src="project.js?v=10"></script>
 <script src="wallet.js"></script>
-<script src="pages-market.js?v=memaq2"></script>
-<script src="memaq-pair.js?v=6"></script>
-<script src="memaq.js?v=6"></script>
+<script src="pages-market.js?v=8"></script>
+<script src="memaq-pair.js?v=9"></script>
+<script src="memaq.js?v=11"></script>
 <script type="module" src="sky.js?v=6"></script>
-<script type="module" src="fees.mjs?v=6"></script>
-<script type="module" src="pairs.mjs?v=6"></script>
+<script type="module" src="pairs.mjs?v=10"></script>
+<script type="module" src="pairing-story.mjs?v=8"></script>
 </body>
 </html>

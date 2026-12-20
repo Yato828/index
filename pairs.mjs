@@ -1,6 +1,6 @@
-import {checkPair, config, registry, validMint} from './registry.mjs?v=6'
-import {usePool} from './fees.mjs?v=6'
-
+import {checkPair, config, registry, validMint} from './registry.mjs?v=9'
+import {poolForm} from './create-pool.mjs?v=2'
+import {savePairs,showLaunches} from './history.mjs?v=9'
 const byId=id=>document.getElementById(id)
 const status=byId('registry-status'), list=byId('registry-list'), more=byId('more-pairs')
 const short=mint=>mint.slice(0,6)+'…'+mint.slice(-6)
@@ -24,22 +24,34 @@ function action(text,run){
   b.onclick=run
   return b
 }
-let generation=0
+let registered=[],settings={ca:'',api:''}
+function updateFeed(){
+  showLaunches(settings,registered).catch(error=>console.warn('Launch strip unavailable',error))
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key==='index:indices:v1')updateFeed()})
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshBoard()})
+updateFeed()
+
+let generation=0,limit=8
 async function board(){
   const current=++generation
-  list.replaceChildren()
-  more.hidden=true
   const cfg=await config()
   if(current!==generation)return
+  settings=cfg
+  registered=[]
   if(!cfg.ca){
-    status.textContent='Waiting for the official mint. The sample coins above are separate.'
+    list.replaceChildren()
+    more.hidden=true
+    updateFeed()
+    status.textContent='Waiting for the official $MEMAQ mint.'
     return
   }
-  status.textContent='Looking up Pump launches and Raydium pools…'
+  if(!list.children.length)status.textContent='Looking up Pump launches and Raydium pools…'
   const entries=new Map()
   let after,partial=false,tail=false
   async function page(){
     if(!tail){
+     do{
       const data=await registry(cfg,after)
       if(current!==generation)return
       for(const row of [...data.pools,...data.launches]){
@@ -47,6 +59,7 @@ async function board(){
         const item=entries.get(row.token)||{mint:row.token,symbol:basket.get(row.token)?.symbol,count:0}
         if(row.address){
           item.count++
+          item.name||=row.name
           item.symbol||=row.symbol?.replace(/^\$+/,'')
           if(row.liquidityUsd!=null)item.tvl=(item.tvl||0)+row.liquidityUsd
           else item.incomplete=true
@@ -54,9 +67,18 @@ async function board(){
         entries.set(row.token,item)
       }
       partial||=data.partial
+      if(data.next&&data.next<=after)throw Error('Invalid cursor')
       after=data.next
+     }while(after)
     }
     const rows=[...entries.values()]
+    if(!tail){
+      registered=rows
+      window.dispatchEvent(new CustomEvent('registry-coins',{detail:rows}))
+      await savePairs(cfg.ca,rows.map(r=>({...r,token:r.mint})))
+      if(current!==generation)return
+      updateFeed()
+    }
     const visible=rows.slice(0,limit)
     tail=visible.length<rows.length
     const count=rows.length
@@ -77,12 +99,11 @@ async function board(){
     more.hidden=!tail&&!after
     more.disabled=false
   }
-  let limit=8
   const failure=()=>{if(current===generation){status.textContent='Could not load all pairs. Check a mint directly or try again later.';more.disabled=false}}
   more.onclick=()=>{more.disabled=true;limit+=20;page().catch(failure)}
-  await page().catch(failure)
+  await page().catch(()=>{failure();updateFeed()})
 }
-function refresh(){
+function refreshBoard(){
   board().catch(()=>{status.textContent='Could not load project settings. Check back later.'})
 }
 
@@ -91,14 +112,6 @@ function poolView(pool){
   row.append(external('https://solscan.io/account/'+pool.address,'Raydium CPMM · '+short(pool.address)),
     node('span','TVL '+usd(pool.liquidityUsd)+' · 24h volume '+usd(pool.volume24hUsd)),
     node('span','1 token ≈ '+pool.priceInMemaq.toLocaleString('en-US',{maximumSignificantDigits:5})+' MEMAQ'))
-  if([pool.volume24hUsd,pool.feeRate,pool.lpFeeShare].every(Number.isFinite)&&pool.volume24hUsd<=1e12){
-    row.append(action('Estimate LP fees →',()=>{
-      if(usePool(pool)){
-        byId('memaq-pair').close()
-        byId('fees').scrollIntoView()
-      }
-    }))
-  }
   return row
 }
 export async function showPair(token,box,warning,live,ready){
@@ -116,8 +129,14 @@ export async function showPair(token,box,warning,live,ready){
     warning.textContent='Checking the Pump curve and Raydium reserves…'
     try{
       const result=await checkPair(cfg,token,register)
-      if(!live())return
       const {pump,pools,found,partial}=result
+      if(found){
+        const rows=pump?[pump,...pools]:pools
+        await savePairs(cfg.ca,rows)
+        if(!registered.some(c=>c.mint===token))registered.push({mint:token,name:pools[0]?.name,symbol:pools[0]?.symbol})
+        updateFeed()
+      }
+      if(!live())return
       warning.textContent=(found?'Pair found. ':partial?'Pair status unknown. ':'No matching pair found. ')+
         (partial?'Some results are unavailable. ':'')+'Raydium data may lag. A match proves neither project approval nor LP ownership.'
       if(pump){
@@ -126,7 +145,7 @@ export async function showPair(token,box,warning,live,ready){
           node('span',pump.complete?'Curve complete. Check Pump for migration status.':'Bonding curve open at last check.'))
         if(register){
           summary.append(node('b',result.registered?'Registered in MEMAQ.':result.stored?'Saved to this browser.':'Could not save this check.'))
-          refresh()
+          refreshBoard()
         }else summary.append(action(cfg.api?'Register Pump launch →':'Save check in this browser →',()=>check(true)))
         box.append(summary)
       }
@@ -147,8 +166,12 @@ export async function showPair(token,box,warning,live,ready){
       }
       for(const pool of pools)box.append(poolView(pool))
       if(!found&&!partial){
-        box.append(node('p','An existing token needs a separate pool. On Raydium, select Standard (CPMM), confirm both mints and set the initial price. Funding both sides costs fees and puts both assets at risk.'),
-          external('https://raydium.io/liquidity/create-pool/','Create on Raydium'))
+        box.append(poolForm({token,cfg,live,async refresh(pool){
+          await savePairs(cfg.ca,[pool])
+          await checkPair(cfg,token,true,true).catch(()=>{})
+          refreshBoard()
+          if(live())box.append(poolView(pool))
+        }}),external('https://raydium.io/liquidity/create-pool/','Open Raydium instead'))
       }
     }catch{
       if(!live())return
@@ -158,6 +181,15 @@ export async function showPair(token,box,warning,live,ready){
   await check(false)
 }
 
-refresh()
+refreshBoard()
+window.addEventListener('mint-changed',()=>{
+  byId('memaq-pair')?.close()
+  window.dispatchEvent(new CustomEvent('registry-coins',{detail:[]}))
+  list.replaceChildren()
+  more.hidden=true
+  limit=8
+  refreshBoard()
+})
+setInterval(()=>{if(!document.hidden)refreshBoard()},90000)
 const pair=new URLSearchParams(location.search).get('pair')
 if(validMint(pair))window.featured.then(()=>window.openMemaqPair(basket.get(pair)||{mint:pair}))

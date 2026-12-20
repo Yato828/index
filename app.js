@@ -35,7 +35,7 @@ function persist(){
 }
 function observeMarket(record,view){
   if(view)view.textContent='Checking market caps…'
-  import('./readings.mjs?v=6').then(m=>m.observe(record,view,o=>{
+  import('./readings.mjs?v=8').then(m=>m.observe(record,view,o=>{
     if(!saved.includes(o))return false
     // A delayed quote must never overwrite a newer edit from another tab.
     try{

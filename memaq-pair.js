@@ -24,7 +24,6 @@
       <code id="mp-mint"></code><a id="mp-verify" target="_blank" rel="noopener noreferrer">View on Solscan ↗</a>
       <p id="mp-warning" role="status"></p>
       <div id="mp-evidence"></div>
-      <a href="#fees" id="mp-fees">Compare creator and LP fees →</a>
       <button type="button" id="mp-copy" aria-live="polite">Copy pair details</button>
       <textarea id="mp-manual" aria-label="Select and copy these pair details" rows="5" readonly hidden></textarea>
       <button type="button" id="mp-change">Choose another coin</button>
@@ -77,7 +76,17 @@
     const weight=get('weight')
     weight.hidden=true
     window.featured.then(sample=>{
-      if(current!==revision||!sample.length||!(coin.cap>0))return
+      if(current!==revision)return
+      if(window.memaqMembers){
+        const values=[...window.memaqMembers.values()]
+        const member=window.memaqMembers.get(coin.mint)
+        if(member&&values.every(c=>Number.isFinite(c.cap)&&c.cap>0)){
+          weight.textContent='Index weight: '+(100*member.cap/values.reduce((n,c)=>n+c.cap,0)).toLocaleString('en-US',{maximumSignificantDigits:3})+'%'
+          weight.hidden=false
+        }
+        return
+      }
+      if(!sample.length||!(coin.cap>0))return
       const inSample=basket.has(coin.mint)
       const total=sample.reduce((n,c)=>n+c.cap,inSample?0:coin.cap)
       const percent=(100*coin.cap/total).toLocaleString('en-US',{maximumSignificantDigits:3})
@@ -95,9 +104,8 @@
     warning.textContent='Checking the official mint…'
     box.replaceChildren()
     const live=()=>current===revision && dialog.open
-    get('fees').onclick=()=>dialog.close()
     copy.disabled=true
-    import('./pairs.mjs?v=6').then(({showPair})=>showPair(coin.mint,box,warning,live,cfg=>{
+    import('./pairs.mjs?v=9').then(({showPair})=>showPair(coin.mint,box,warning,live,cfg=>{
       const mint=cfg.ca
       if(mint===coin.mint)return
       copy.disabled=false

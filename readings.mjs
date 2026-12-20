@@ -45,7 +45,12 @@ function read(record){
 }
 export async function observe(record,view,persist){
   if(!record)return
-  const date=ms=>new Date(ms).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})
+  const age=ms=>{
+    const minutes=Math.max(0,Math.floor((Date.now()-ms)/60000))
+    if(minutes<1)return 'just now'
+    if(minutes<60)return minutes+' min ago'
+    return minutes<1440?Math.floor(minutes/60)+' hr ago':Math.floor(minutes/1440)+' d ago'
+  }
   const format=x=>x<.001?'<0.001×':Number(x.toFixed(3))+'×'
   try{
     const now=await read(record)
@@ -61,7 +66,7 @@ export async function observe(record,view,persist){
     const equation=document.createElement('span')
     equation.textContent=ratios.map((r,i)=>record.tokens[i].t+' '+format(r)).join(' · ')
     const note=document.createElement('small')
-    note.textContent='First complete snapshot '+date(record.start.time)+'. Oldest Jupiter quote '+date(oldest)+
+    note.textContent='First complete snapshot '+age(record.start.time)+'. Oldest Jupiter quote '+age(oldest)+
       '. Indicative only.'+(record.temporaryStart?' Baseline kept for this session.':'')
     view.replaceChildren(intro,equation,note)
   }catch{
