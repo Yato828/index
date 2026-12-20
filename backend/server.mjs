@@ -1,0 +1,212 @@
+import {poolWatch} from './pool-watch.mjs'
+import {adminPassword,addressManager} from './admin.mjs'
+import {isIP} from 'node:net'
+import {serve} from './web.mjs'
+import {mediaStore} from './media.mjs'
+import {reconciler} from './reconcile.mjs'
+import {history,rpc} from './history.mjs'
+import {createServer} from 'node:http'
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {evidence, listPools, validMint} from '../site/evidence.mjs'
+
+const defaults = new Set(['https://yato828.github.io','http://127.0.0.1:8789','http://localhost:8789'])
+const bad = (code, message) => Object.assign(new Error(message), {code})
+
+async function bodyOf(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) throw bad(415,'JSON required')
+  let raw=''
+  for await (const part of req) {
+    raw+=part
+    if(raw.length>256) throw bad(413,'Payload too large')
+  }
+  try {
+    const data=JSON.parse(raw)
+    if(data && typeof data.token==='string' && Object.keys(data).length===1) return data.token
+  } catch {}
+  throw bad(400,'Send only the token mint')
+}
+
+export function createRegistry({mint='', filename=':memory:', inspect, search, list=listPools, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
+  if(publicOrigin&&(new URL(publicOrigin).origin!==publicOrigin||!publicOrigin.startsWith('https://')||publicOrigin.length>110))throw Error('Set an HTTPS PUBLIC_ORIGIN without a trailing slash')
+  if(mint && !validMint(mint)) throw Error('Invalid MEMAQ mint')
+  const db=new DatabaseSync(filename)
+  // Only the fact that a Pump coin was created with this quote is durable.
+  // A Raydium pool can be drained. Re-read it instead of persisting membership.
+  db.exec(`CREATE TABLE IF NOT EXISTS launches(
+    mint TEXT NOT NULL, token TEXT NOT NULL, creator TEXT NOT NULL,
+    complete INTEGER NOT NULL, observed INTEGER NOT NULL, PRIMARY KEY(mint,token)) STRICT`)
+  const save=db.prepare(`INSERT INTO launches VALUES(?,?,?,?,?)
+    ON CONFLICT(mint, token) DO UPDATE SET creator=excluded.creator,
+    complete=excluded.complete, observed=excluded.observed
+    WHERE excluded.observed > launches.observed`)
+  const read=db.prepare('SELECT token,creator,complete,observed FROM launches WHERE mint=? AND token>? ORDER BY token LIMIT 101')
+  const media=mediaStore(db,publicOrigin)
+  const recover=reconciler(db,chain,media,save,inspect|| (async (token,quote)=>(await import('../site/pump-bundle.js')).inspectPair(token,quote)))
+  async function verifyMint(address){
+    const result=await chain('getAccountInfo',[address,{encoding:'jsonParsed',commitment:'confirmed'}])
+    const account=result?.value
+    return !!account&&!account.executable&&['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+      'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'].includes(account.owner)
+      &&account.data?.parsed?.type==='mint'&&account.data.parsed.info?.isInitialized===true
+  }
+  const manager=addressManager(db,password,mint,publicOrigin?verifyMint:null)
+  const watches=poolWatch(db,async(token,quote)=>{
+    const {inspectPool}=await import('../site/cpmm-bundle.js')
+    return inspectPool(token,quote,process.env.SOLANA_RPC)
+  })
+  let currentFeed=history(db,manager.mint)
+  const cache=new Map(), limits=new Map()
+  let inflight=0
+  function limited(key) {
+    const now=Date.now()
+    const hit=limits.get(key)
+    if(hit && hit.until>now) return ++hit.n>60
+    if(limits.size>=2048)limits.delete(limits.keys().next().value)
+    limits.set(key,{until:now+60000,n:1})
+    return false
+  }
+  function cached(key, load) {
+    const prior=cache.get(key)
+    if(prior && prior.until>Date.now())return prior.data
+    if(inflight>=10)throw bad(503,'Busy, try again shortly')
+    inflight++
+    const entry={until:Infinity}
+    entry.data=Promise.resolve().then(load).then(v=>{
+      entry.until=Date.now()+(v.partial?3000:key==='list'?60000:15000)
+      return v
+    }).catch(err=>{cache.delete(key);throw err}).finally(()=>inflight--)
+    if(cache.size>=512)cache.delete(cache.keys().next().value)
+    cache.set(key,entry)
+    return entry.data
+  }
+  const server=createServer({requestTimeout:15000,headersTimeout:8000}, async (req,res)=>{
+    const reply=(code,data)=>{
+      res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
+        'X-Content-Type-Options':'nosniff','Vary':'Origin'})
+      res.end(JSON.stringify(data))
+    }
+    try {
+      const url=new URL(req.url,'http://localhost')
+      const route=req.method+' '+url.pathname
+      if(!url.pathname.startsWith('/api/')){
+        if(serve(req,res,url.pathname,manager.mint))return
+        throw bad(404,'Unknown route')
+      }
+      if(/^\/api\/media\/[a-f0-9]{64}$/.test(url.pathname)&&['GET','HEAD'].includes(req.method))return media.get(url.pathname.slice(11),res)
+      const origin=req.headers.origin
+      if(origin && !origins.has(origin))throw bad(403,'Origin denied')
+      if(origin)res.setHeader('Access-Control-Allow-Origin',origin)
+      if(req.method==='OPTIONS'){
+        res.setHeader('Access-Control-Allow-Headers','Content-Type')
+        res.setHeader('Access-Control-Allow-Methods','GET, POST')
+        return reply(204)
+      }
+      const forwarded=req.headers['x-forwarded-for']?.split(',').at(-1).trim()
+      const client=trustProxy&&isIP(forwarded)?forwarded:req.socket.remoteAddress
+      if(limited(client))throw bad(429,'Try again in a minute')
+      if(route==='GET /api/capabilities')return reply(200,{upload:!!publicOrigin})
+      if(route==='POST /api/metadata'){
+        if(!origin||!origins.has(origin))throw bad(403,'Origin required')
+        return reply(201,await media.upload(req))
+      }
+      if(route==='GET /api/address-stream')return manager.subscribe(res)
+      if(route==='POST /api/admin/address'){
+        const next=await manager.update(req)
+        currentFeed=history(db,next)
+        cache.clear()
+        return reply(200,{mint:next})
+      }
+      // Keep an in-flight lookup bound to its original quote and history.
+      const mint=manager.mint,feed=currentFeed
+      if(route==='GET /api/status')return reply(200,{mint,configured:!!mint})
+      if(route==='GET /api/history'){
+        const after=url.searchParams.get('after')||''
+        if(after&&!validMint(after))throw bad(400,'Invalid cursor')
+        if(chain===rpc)void feed.metadata()
+        return reply(200,{mint,...feed.page(after)})
+      }
+      if(route==='POST /api/intent'||route==='POST /api/launch'){
+        const token=await bodyOf(req)
+        if(!validMint(token)||token===mint)throw bad(400,'Invalid mint')
+        if(route==='POST /api/intent'){
+          const slot=await cached('slot:'+Math.floor(Date.now()/1000),()=>chain('getSlot',[{commitment:'confirmed'}]))
+          if(!Number.isSafeInteger(slot))throw bad(503,'No slot')
+          feed.intent(token,slot)
+          return reply(200,{mint,token})
+        }
+        if(feed.launched(token))return reply(200,{mint,token,registered:true})
+        const slot=feed.slot(token)
+        const signature=url.searchParams.get('signature')
+        if(!slot||!signature||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature))throw bad(400,'Missing launch evidence')
+        if(!await recover.submit(feed,token,signature,mint))throw bad(409,'Launch not verified')
+        return reply(200,{mint,token,registered:true})
+      }
+      if(!['GET /api/index','GET /api/pair','POST /api/register','POST /api/watch-pool'].includes(route))throw bad(404,'Unknown route')
+      if(!mint)throw bad(503,'MEMAQ mint pending')
+      if(url.searchParams.get('mint')!==mint)throw bad(409,'Quote mint changed')
+      if(route==='GET /api/index'){
+        const cursor=url.searchParams.get('after')||''
+        if(cursor && !validMint(cursor))throw bad(400,'Invalid cursor')
+        const rows=read.all(mint,cursor)
+        const launches=rows.slice(0,100).map(row=>({...row,complete:!!row.complete}))
+        const ray=cursor?{pools:[],partial:false}:await cached('list',()=>list(mint))
+        feed.pairs(ray.pools)
+        return reply(200,{mint, launches, ...ray, next:rows.length>100?launches.at(-1).token:null})
+      }
+      const write=req.method==='POST'
+      const token=write?await bodyOf(req):url.searchParams.get('token')
+      if(!validMint(token)||token===mint)throw bad(400,'Invalid pair')
+      if(mint!==manager.mint)throw bad(409,'Quote mint changed')
+      if(route==='POST /api/watch-pool'){
+        if(!watches.add(mint,token))throw bad(503,'Pool checks busy')
+        return reply(202,{mint,token})
+      }
+      if(write&&url.searchParams.get('fresh')==='1'&&Number.isFinite(cache.get(token)?.until))cache.delete(token)
+      const result=await cached(token,()=>evidence(mint,token,{inspect,search}))
+      if(result.unavailable)throw bad(503,'Pair sources unavailable')
+      feed.pairs(result.pump?[result.pump,...result.pools]:result.pools)
+      if(write&&result.pools.length)cache.delete('list')
+      if(write && result.pump){
+        const {creator,complete,observed}=result.pump
+        save.run(mint,token,creator,Number(complete),observed)
+      }
+      return reply(200,{...result,registered:write && !!result.pump})
+    } catch(err) {
+      const known=Number.isInteger(err.code) && err.code>=400 && err.code<=599
+      reply(known?err.code:500,{error:known?err.message:'Registry unavailable'})
+    }
+  })
+  const tasks=[]
+  if(background){
+    tasks.push(setInterval(()=>watches.tick(manager.mint,currentFeed),5000))
+    tasks.push(setInterval(()=>recover.tick(currentFeed),5000))
+    tasks.push(setInterval(async()=>{
+      const mint=manager.mint,feed=currentFeed
+      if(!mint)return feed.metadata()
+      try{
+        const data=await cached('list',()=>list(mint))
+        feed.pairs(data.pools)
+      }catch{console.warn('Pair refresh deferred')}
+      await feed.metadata()
+    },60000))
+    for(const timer of tasks)timer.unref()
+  }
+  server.on('close',()=>{for(const timer of tasks)clearInterval(timer);db.close()})
+  return server
+}
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  const {ca}=JSON.parse(readFileSync(new URL('../site/project.json',import.meta.url)))
+  const host=process.env.HOST||'127.0.0.1', port=Number(process.env.PORT||8791)
+  const publicOrigin=process.env.PUBLIC_ORIGIN||''
+  const local=['localhost','127.0.0.1','::1'].includes(host)&&!publicOrigin
+  if(!local&&(!process.env.MEMAQ_ADMIN_PASSWORD||!publicOrigin||!process.env.MEMAQ_DB))
+    throw Error('Public mode requires PUBLIC_ORIGIN, MEMAQ_ADMIN_PASSWORD and MEMAQ_DB')
+  const origins=local?new Set([...defaults].filter(o=>o.startsWith('http://')).concat(['http://localhost:'+port,'http://127.0.0.1:'+port])):
+    new Set([publicOrigin,...(process.env.FRONTEND_ORIGINS||'').split(',').filter(Boolean)])
+  for(const origin of origins)if(!local&&(!origin.startsWith('https://')||new URL(origin).origin!==origin))throw Error('Invalid frontend origin')
+  const server=createRegistry({mint:ca,password:adminPassword(),filename:process.env.MEMAQ_DB||new URL('./registry.sqlite',import.meta.url),
+    publicOrigin,origins,trustProxy:process.env.TRUST_PROXY==='1',background:true})
+  server.listen(port,host,()=>console.log('MEMAQ web and registry',host,port))
+}

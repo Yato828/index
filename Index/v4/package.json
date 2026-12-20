@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.3.1",
+    "@solana/web3.js": "1.98.4",
+    "buffer": "6.0.3",
+    "esbuild": "0.28.2",
+    "bs58": "4.0.1"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "esbuild pump-entry.js --bundle --inject:polyfill.js --format=esm --platform=browser --define:process.env.NODE_ENV=\\\"production\\\" --define:process.browser=true --minify --outfile=pump-bundle.js"
+  }
+}

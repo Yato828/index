@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-https://yato828.github.io}
+      MEMAQ_ADMIN_PASSWORD: ${MEMAQ_ADMIN_PASSWORD:?Set a strong admin password}
+      TRUST_PROXY: "1"
+      SOLANA_RPC: ${SOLANA_RPC:-https://solana-rpc.publicnode.com}
+    volumes:
+      - registry:/data
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      - app
+volumes:
+  registry:
+  certificates:
