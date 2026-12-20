@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {eligibleTrade,activityScanner} from './reward-scan.mjs'
 import {rewardPool} from './amm-trade.mjs'
 import {readFeeEvent,rewardCurve} from '../site/pump-bundle.js'
-import {solana} from '../site/cpmm-bundle.js?v=3'
+import {solana} from '../site/solana-bundle.js?v=3'
 
 const encode=solana.encodeSignature
 const bytes=s=>Buffer.from(solana.decodeSignature(s))

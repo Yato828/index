@@ -1,4 +1,4 @@
-import {config,followMint} from '../registry.mjs?v=10'
+import {config,followMint} from '../registry.mjs?v=11'
 
 const get=id=>document.getElementById(id)
 const form=get('ca-form'),editor=get('ca-input'),password=get('ca-password')

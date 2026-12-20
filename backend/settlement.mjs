@@ -1,7 +1,7 @@
 import {validMint} from '../site/pools.mjs'
 import {assertMainnet,directTransfer,finalizedReceipt} from './fee-evidence.mjs'
 import {buybackAccounts,buybackVolumeAccounts,jupiterProgram,validateSwap} from '../site/buyback.mjs'
-import {solana} from '../site/cpmm-bundle.js?v=3'
+import {solana} from '../site/solana-bundle.js?v=3'
 
 const spl=String(solana.TOKEN_PROGRAM_ID)
 const native='So11111111111111111111111111111111111111112'

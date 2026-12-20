@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {verifySettlement} from './settlement.mjs'
 import {buybackAccounts,jupiterProgram} from '../site/buyback.mjs'
-import {solana} from '../site/cpmm-bundle.js?v=3'
+import {solana} from '../site/solana-bundle.js?v=3'
 
 const key=i=>new solana.PublicKey(new Uint8Array(32).fill(i)).toBase58()
 const treasury=key(1),token=key(2),creator=key(3)

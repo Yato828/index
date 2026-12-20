@@ -1,6 +1,6 @@
 // Treasury purchases are reviewed individually. No keys, auto-signing, or automatic replacements.
 // Jupiter Build supplies a route. Construct setup, budget and cleanup here, never from its response.
-import {solana} from './cpmm-bundle.js?v=3'
+import {solana} from './solana-bundle.js?v=3'
 const {PublicKey,Connection,TransactionMessage,VersionedTransaction,TransactionInstruction,SystemProgram,
   ComputeBudgetProgram,Buffer,ata,TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,unpackMint,unpackAccount,
   getTransferFeeConfig,createAssociatedTokenAccountIdempotentInstruction:createAta,

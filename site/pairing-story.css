@@ -1,24 +1,28 @@
 .pitch p a{pointer-events:auto;font-weight:760;color:var(--ink);text-decoration:underline;text-decoration-color:#1359f580;text-underline-offset:4px}
-#pairing{background:linear-gradient(white,#eff7ff 14%,#eff7ff 86%,white);padding:6vh 0;margin-bottom:5vh}
+#pairing{background:linear-gradient(white,#eff7ff 14%,#eff7ff 86%,white);padding:1.6vh 0 4vh}
 .chapters{display:grid;grid-template-columns:39% 55%;justify-content:space-between}
 .chapters article{display:contents}
-.chapter{grid-column:1;align-self:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:76svh;padding:54px 0;gap:18px;scroll-margin-top:10vh}
-.chapter a{font-weight:750;color:var(--blue);letter-spacing:-.025em}
-.chapter h2{font-size:clamp(42px,4.6vw,72px);line-height:1;text-wrap:balance}
+.chapter{grid-column:1;align-self:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:min(76svh,740px);padding:44px 0;gap:18px;scroll-margin-top:10vh}
+.chapter a:not(.btn){font-weight:750;color:var(--blue);letter-spacing:-.025em}
+.chapter h2{font-size:clamp(39px,4.1vw,64px);line-height:1;text-wrap:balance}
 .chapter p{font-size:clamp(17px,1.32vw,21px);letter-spacing:-.02em;color:#384f70}
 .chapter small{color:#526583;font-size:15px}
 .chapters figure{
  grid-area:1/2/4/3;align-self:start;position:sticky;top:max(4vh,calc(50vh - min(20vw,280px)));
  background:linear-gradient(#98caff,#e0f3ff);border-radius:40px;overflow:hidden;
  opacity:0;scale:.95;transition:opacity .45s,scale .65s;pointer-events:none;
- margin:max(0px,calc(38svh - min(20vw,280px))) 0
+ margin:max(0px,calc(min(38svh,370px) - min(20vw,280px))) 0
 }
 .chapters .current figure{opacity:1;scale:1}
 .chapters figure:before{content:"";position:absolute;inset:0 -15%;background:url(clouds.webp) center bottom/100% 85% no-repeat;animation:pairSky 14s ease-in-out infinite alternate}
 .chapters figure svg{position:relative;width:100%;height:auto;padding:6% 3%;stroke:none;fill:var(--ink);font-weight:780;font-size:21px;letter-spacing:-.04em;text-anchor:middle}
-.chapters .big{font-size:38px}
-.chapters .rail,.chapters .orbit,.chapters .ripple{stroke:#fff;stroke-width:4;fill:none;stroke-dasharray:5 10;animation:pairFlow 2s linear infinite}
-.chapters .orbit{stroke-width:2;opacity:.75}
+.chapters .big{font-size:48px;letter-spacing:-.055em}
+.chapters .allocation{font-size:33px}
+.chapters .subline{font-size:20px;font-weight:640;fill:#233f67;letter-spacing:-.02em}
+.chapters .layer{animation:stackBounce 4s ease-in-out var(--delay) infinite}
+@keyframes stackBounce{0%,42%,100%{transform:translateY(0)}20%{transform:translateY(-7px)}}
+.chapters .rail,.chapters .ripple{stroke:#fff;stroke-width:4;fill:none;stroke-dasharray:5 10;animation:pairFlow 2s linear infinite}
+
 .chapters .ripple{transform-origin:270px 294px;animation:pairWave 2.6s ease-out infinite;stroke-dasharray:none}
 .chapters .drift{animation:pairFloat 3s ease-in-out infinite alternate}
 @keyframes pairFlow{to{stroke-dashoffset:-60}}
@@ -31,7 +35,6 @@
  .chapter{min-height:0;padding:0 0 24px;gap:13px}
  .chapters figure{position:relative;top:auto;margin:0;opacity:1;scale:1;border-radius:24px}
  .chapter h2{font-size:clamp(36px,9vw,50px)}
- .chapter h2 br{display:none}
  .chapters figure svg{padding:5% 0;font-size:23px}
 }
 .chapters figure.still:before,.chapters figure.still *{animation-play-state:paused}

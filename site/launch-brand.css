@@ -103,25 +103,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.a
 .description,.socials,#manual{margin-top:17px}
 .socials{gap:12px}
 .launch-actions{margin-top:25px;font-weight:600}
-#remove-image,#download,#cats,#launch-result a{color:var(--blue);font-weight:600}
+#remove-image,#download,#launch-result a{color:var(--blue);font-weight:600}
 #launch-result{color:var(--ink);font-weight:600}
 #submit-launch{min-width:190px}
-#members button{background:var(--sky);color:#0944c3;font-weight:600;transition:background .18s}
-#members button:hover{background:#dcebff}
-#members button:has(img){padding:6px 13px 6px 8px}
-#members img{width:25px;height:25px;object-fit:cover;border-radius:50%;background:white}
-#members button.fresh{animation:member-in .45s cubic-bezier(.18,.75,.24,1.28)}
-@keyframes member-in{from{translate:0 6px;scale:.86;opacity:0}}
-#issue #asset-query{font-size:16px}
-#asset-options{margin-top:12px}
-.asset-option{text-align:left;border-color:var(--line);transition:background .18s}
-.asset-option:hover,.asset-option[aria-pressed=true]{background:var(--sky)}
-.asset-option[aria-pressed=true] svg{color:var(--blue)}
-.asset-option:is(:hover,:focus-visible) img{transform:rotate(-7deg) scale(1.1)}
-.asset-option img{transition:transform .23s}
-.asset-option[aria-pressed=true] svg{animation:check-in .36s ease-out}
-.asset-option img,.moon img{filter:none}
-.asset-option svg{flex-shrink:0}
 #manual{border-top:1px solid var(--line);padding:3px 0}
 #storage-note{font-weight:600;color:var(--ink)}
 .constellation{top:calc(5vh + 20px);align-self:start;margin:4vh auto 0}
@@ -136,46 +120,31 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.a
 .map .trail{animation:drift var(--period) linear infinite;stroke:#5494fb;stroke-width:1.5;transform:rotate(var(--start))}
 .map .trail:last-child{animation-direction:reverse;stroke-width:1.15}
 .map .trail path{fill:#fff;stroke:#559afa;stroke-width:1.2;stroke-linejoin:round;filter:drop-shadow(0 0 5px #2578ff7a)}
-#center-token,.moon{
-  border:3px solid white;box-shadow:0 12px 24px #17367717,0 2px 6px #1736770c;
-  font-weight:650;
+#center-token,.quote-token{
+  width:36%;top:32%;background:var(--blue);color:white;
+  border:5px solid white;box-shadow:0 20px 55px #1359f538,0 0 0 8px #ffffff6b;
+  text-align:center;animation:show-center .72s cubic-bezier(.16,.76,.18,1) backwards;
 }
-#center-token{
-  background:var(--blue);border-width:5px;box-shadow:0 20px 55px #1359f538,0 0 0 8px #ffffff6b;
-  text-align:center;inset:33%;
-}
-#center-token img{width:100%;height:100%;filter:none;object-fit:cover}
-#center-token::after{
+#center-token{left:17%;z-index:1;background:#e7f3ff;color:var(--blue);letter-spacing:-.065em;font-size:clamp(20px,2.6vw,42px)}
+#center-token strong{font-weight:850}
+#center-token:has(img[hidden]) strong{max-width:92%;line-height:1}
+.quote-token{right:17%;animation-delay:.1s}
+#center-token::after,.quote-token::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(115deg,transparent 28%,#ffffff36 45%,#ffffff64 51%,transparent 67%);
   animation:coin-shine 7.5s ease-in-out infinite both;
 }
+.quote-token::after{animation-delay:.6s}
 @keyframes coin-shine{0%,62%{transform:translateX(-105%)}82%,100%{transform:translateX(105%)}}
-.moon{
-  background:#fff;color:var(--blue);font-size:clamp(24px,2.4vw,42px);
-  width:16%;transition:transform .28s,box-shadow .28s;
-}
-.moon:not(:disabled):hover,.moon.filled:hover{
-  background:#fff;color:var(--blue);border-color:#fff;transform:scale(1.09);box-shadow:0 16px 32px #1359f531;
-}
-.moon.filled{background:white;color:var(--ink);font-weight:700;max-width:100%;border:3px solid white}
-.moon.filled img{width:100%;height:100%;position:absolute}
-.moon.filled:has(img) span{display:none}
-.project-label{margin:18px 0 0;font-size:24px;font-weight:650}
-.project-label strong{font-weight:750}
-.project-label span{color:var(--blue)}
-.preview-note{font-size:14px;color:var(--gray);margin-top:9px;letter-spacing:-.015em;display:flex;align-items:center;gap:7px;justify-content:center}
-.map.example #satellite-tokens{animation:drift 72s linear infinite}
-.map:not(.example) .moon{animation-delay:var(--delay)}
-.example .moon.filled{animation:drift 72s linear infinite reverse,orbit-in .85s cubic-bezier(.16,.76,.18,1) both;animation-delay:0s,var(--delay);cursor:default}
+#project-name{display:block;font-size:clamp(22px,2.35vw,32px);font-weight:800;letter-spacing:-.045em}
+.project-label{margin-top:4px;font-size:clamp(17px,1.7vw,22px);font-weight:750;letter-spacing:-.04em;color:var(--blue)}
+.preview-note{font-size:15px;color:var(--gray);margin-top:9px;letter-spacing:-.015em}
 @keyframes drift{to{rotate:360deg}}
-@keyframes orbit-in{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
 @keyframes show-copy{from{opacity:0;transform:translateY(12px)}}
 @keyframes show-center{from{opacity:0;transform:scale(.6) rotate(-20deg)}}
 #launch:not([hidden]){animation:none}
-#launch .launch-copy,#docs aside,#docs article,#builder .build-copy,.diagram-col,.project-label{animation:show-copy .55s cubic-bezier(.2,.75,.18,1) both}
-#docs article,.diagram-col,.project-label{animation-delay:.12s}
-#center-token{animation:show-center .72s cubic-bezier(.16,.76,.18,1)}
+#launch .launch-copy,#docs aside,#docs article,#builder .build-copy,.diagram-col,.pair-label{animation:show-copy .55s cubic-bezier(.2,.75,.18,1) both}
+#docs article,.diagram-col,.pair-label{animation-delay:.12s}
 dialog{background:white;border:1px solid #ffffffa8;border-radius:22px;box-shadow:0 24px 90px #10265226}
 dialog h2{font-size:28px;font-weight:800;letter-spacing:-.05em}
 dialog .close,.step button:hover:not(:disabled),#wallet-list address{background:#edf5fd}
@@ -220,7 +189,6 @@ dialog::backdrop{background:rgb(8 22 45/.32)}
 @media(max-width:900px){
   #launch{grid-template-columns:minmax(0,1fr) minmax(0,.78fr)}
   .identity-grid{gap:18px}
-  .project-label{font-size:20px}
 }
 @media(max-width:760px){
   body:has(:is(#launch,#docs):not([hidden]))::before{opacity:.35}
@@ -234,13 +202,11 @@ dialog::backdrop{background:rgb(8 22 45/.32)}
   .constellation{margin:0;gap:18px}
   .map{width:clamp(110px,35vw,160px)}
   .map .guide{stroke-width:2.4}
-  .moon,#center-token,.moon.filled{border:1px solid white;box-shadow:0 2px 8px #0846c725;font-size:13px}
-  .moon,.moon.filled{width:20%}
-  #center-token{font-size:clamp(8px,2.25vw,11px)}
-  .moon.filled{font-size:8px}
-  .moon.filled span{max-width:3ch;overflow:hidden;white-space:nowrap}
-  .project-label{margin:0;font-size:20px}
-  .preview-note{font-size:13px;justify-content:flex-start}
+  #center-token,.quote-token{border:2px solid white;box-shadow:0 3px 10px #0846c725}
+  #center-token{font-size:clamp(8px,2.4vw,13px)}
+  #project-name{font-size:21px}
+  .project-label{font-size:16px}
+  .preview-note{font-size:13px}
   .steps{font-size:14px;gap:9px;margin-bottom:20px}
   .steps i{flex:0 1 26px}
   #launch h1,#docs h1,#builder h1{font-size:clamp(33px,8.9vw,46px);margin-bottom:12px}
@@ -260,9 +226,12 @@ dialog::backdrop{background:rgb(8 22 45/.32)}
   .identity-grid{grid-template-columns:82px minmax(0,1fr);gap:14px}
   .steps button{gap:6px;font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){#center-token::after{display:none}}
+@media(prefers-reduced-motion:reduce){
+  #center-token::after,.quote-token::after{display:none}
+  #launch *,#launch .map::after,body:has(:is(#launch,#docs):not([hidden]))::before{animation:none}
+}
 .quote-box{margin:20px 0 14px;padding:18px 20px;border-radius:20px;background:#eff6ff;display:grid;gap:9px}
-.quote-box select{width:100%;padding:12px 14px;color:var(--ink);border-radius:12px;background:white;border:1px solid #d6e1f0;line-height:1.3;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer}
-.quote-box select:disabled{cursor:default}
+#quote{font-size:clamp(20px,2vw,26px);letter-spacing:-.035em;overflow-wrap:anywhere}
+#check-quote{justify-self:start;color:var(--blue);font-weight:700;min-height:32px}
 #quote-note,#quote-mint{font-size:14px;line-height:1.45;color:var(--gray);margin:0;overflow-wrap:anywhere}
 #quote-mint{color:var(--blue);user-select:all}

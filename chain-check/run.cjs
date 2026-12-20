@@ -86,9 +86,10 @@ async function run(){
   const quote='4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump'
   const feed=history(db,quote)
   const recover=reconciler(db,rpc,{icon:()=>null},db.prepare('INSERT INTO launches VALUES(?,?,?,?,?)'),pump.inspectPair)
-  for(const paired of [false,true]){
-    const name=paired?'Pair':'Launch'
-    const tx=await pump.prepare({address,name,symbol:'TEST',uri:'https://example.org/token.json',...(paired?{quoteMint:quote}:{})})
+  await assert.rejects(pump.prepare({address,name:'SOL',symbol:'TEST',uri:'https://example.org/token.json'}),/mint/)
+  {
+    const name='Pair'
+    const tx=await pump.prepare({address,name,symbol:'TEST',uri:'https://example.org/token.json',quoteMint:quote})
     feed.intent(tx.mint,999)
     let job
     const sig=await tx.send(sign,key=>{job=recover.submit(feed,tx.mint,key,quote)})
@@ -98,35 +99,14 @@ async function run(){
     await recover.tick(feed)
     const row=feed.page('').coins.find(r=>r.mint===tx.mint)
     assert.equal(row.name,name)
-    assert.equal(row.paired,Number(paired))
+    assert.equal(row.paired,1)
     assert.equal(row.launched,1)
-    console.log('Verified mint and registry',name)
+    const [verified]=await pump.inspectPairs([tx.mint],quote,rpc)
+    assert.equal(verified.matched,true)
+    assert.equal(verified.complete,false)
+    assert.equal(verified.creator,address)
+    console.log('Verified MEMAQ quote, live Pump curve and registry')
   }
-  await pool()
-}
-async function pool(){
-  const {preparePool,inspectPool}=await import('../site/cpmm-bundle.js')
-  const {TOKEN_PROGRAM_ID,getAssociatedTokenAddressSync}=require('../pool-sdk/node_modules/@solana/spl-token')
-  function funded(){
-    const mint=Keypair.generate().publicKey
-    const data=Buffer.alloc(82),balance=Buffer.alloc(165)
-    data.writeBigUInt64LE(1000000000n,36);data[44]=6;data[45]=1
-    mint.toBuffer().copy(balance);wallet.publicKey.toBuffer().copy(balance,32)
-    balance.writeBigUInt64LE(1000000000n,64);balance[108]=1
-    put(String(mint),String(TOKEN_PROGRAM_ID),data)
-    put(String(getAssociatedTokenAddressSync(mint,wallet.publicKey)),String(TOKEN_PROGRAM_ID),balance)
-    return String(mint)
-  }
-  const token=funded(),quote=funded()
-  const options={address,token,quote,baseAmount:'50',quoteAmount:'20'}
-  const tx=await preparePool(options)
-  await tx.send(sign,()=>{})
-  await new Promise(resolve=>setTimeout(resolve,1500))
-  const row=await inspectPool(token,quote)
-  assert.equal(row.tokenReserve,50)
-  assert.equal(row.memaqReserve,20)
-  await assert.rejects(preparePool(options),/already exists/)
-  console.log('Verified funded vaults and duplicate protection')
 }
 if(require.main!==module)module.exports={address,rpc,sign,receipts}
 else run().catch(e=>{console.error(e.stack.slice(0,800));process.exitCode=1})

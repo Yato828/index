@@ -1,111 +1,168 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {discover, validMint} from './site/pools.mjs'
+import {createRequire} from 'node:module'
+import {validMint,pumpMint} from './site/pools.mjs'
+import {evidence,listPools} from './site/evidence.mjs'
 
-// Selected fields of a real Raydium WSOL / USDC mainnet response.
-// The two mints stand in for the index and a constituent in these tests.
-const mint = 'So11111111111111111111111111111111111111112'
-const token = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-const secondPool = '7JuwJuNU88gurFnyWeiyGKbFmExMWcmRZntn9imEzdny'
-const row = {
-  id: '47hq28mcL7q5GhBg7epyGF2dnuJd4MKFt8QhT7CzYUp4',
-  programId: 'CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C',
-  mintA: {address: mint, symbol: 'WSOL', name: 'Wrapped SOL', chainId: 101},
-  mintB: {address: token, symbol: 'USDC', name: 'USD Coin', chainId: 101},
-  mintAmountA: 2.571454449, mintAmountB: 155.670262,
-  feeRate: 0.003, config: {protocolFeeRate: 120000, fundFeeRate: 40000, tradeFeeRate: 3000},
-  tvl: 311.21, day: {volume: 22.649350267648565}, openTime: '1749098776'
+const require=createRequire(new URL('./Index/v4/package.json',import.meta.url))
+const {PublicKey}=require('@solana/web3.js')
+const {getAssociatedTokenAddressSync,TOKEN_2022_PROGRAM_ID,TOKEN_PROGRAM_ID,NATIVE_MINT}=require('@solana/spl-token')
+const {PUMP_SDK,PUMP_PROGRAM_ID,PUMP_AMM_PROGRAM_ID,pumpPoolAuthorityPda,bondingCurvePda,
+  canonicalPumpPoolPdaWithQuote,pumpIdl}=require('@pump-fun/pump-sdk')
+const key=n=>new PublicKey(new Uint8Array(32).fill(n))
+const creator=key(230),quote=key(231),base=key(1),mint=String(quote),token=String(base)
+const genesis='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
+const amm=PUMP_SDK.offlinePumpAmmProgram
+function fixture(size=1){
+  const accounts=new Map(),reads=[],rows=[],records=[]
+  function put(address,owner,size){
+    const info={owner:String(owner),data:Buffer.alloc(size),executable:false}
+    accounts.set(String(address),info)
+    return info
+  }
+  function putMint(address,program,decimals){
+    const info=put(address,program,82)
+    info.data[44]=decimals
+    info.data[45]=1
+    return info
+  }
+  function vault(address,pool,mint,owner,amount){
+    const info=put(address,owner,165)
+    info.data.set(mint.toBuffer())
+    info.data.set(pool.toBuffer(),32)
+    info.data.writeBigUInt64LE(amount,64)
+    info.data[108]=1
+    return info
+  }
+  const quoteInfo=putMint(quote,TOKEN_PROGRAM_ID,8)
+  for(let i=1;i<=size;i++){
+    const base=key(i)
+    const baseInfo=putMint(base,TOKEN_2022_PROGRAM_ID,6)
+    const curve=put(bondingCurvePda(base),PUMP_PROGRAM_ID,166)
+    curve.data.set(pumpIdl.accounts.find(a=>a.name==='BondingCurve').discriminator)
+    curve.data[48]=1
+    curve.data.set(creator.toBuffer(),49)
+    curve.data.set(quote.toBuffer(),83)
+    const pool=canonicalPumpPoolPdaWithQuote(base,quote)
+    const baseAta=getAssociatedTokenAddressSync(base,pool,true,TOKEN_2022_PROGRAM_ID)
+    const quoteAta=getAssociatedTokenAddressSync(quote,pool,true,TOKEN_PROGRAM_ID)
+    const state=put(pool,PUMP_AMM_PROGRAM_ID,amm.account.pool.size)
+    const data=state.data
+    data.set(amm.idl.accounts.find(a=>a.name==='pool').discriminator)
+    data.set(pumpPoolAuthorityPda(base).toBuffer(),11)
+    data.set(base.toBuffer(),43)
+    data.set(quote.toBuffer(),75)
+    data.set(baseAta.toBuffer(),139)
+    data.set(quoteAta.toBuffer(),171)
+    data.set(creator.toBuffer(),211)
+    data.fill(255,245,261)
+    data.writeBigInt64LE(-20_000_000n,245)
+    data.writeBigUInt64LE(1_000_000n,271)
+    data.writeBigUInt64LE(2_000_000n,279)
+    const baseVault=vault(baseAta,pool,base,TOKEN_2022_PROGRAM_ID,10_000_000n)
+    const quoteVault=vault(quoteAta,pool,quote,TOKEN_PROGRAM_ID,500_000_000n)
+    rows.push({token:String(base)})
+    records.push({curve,state,pool,baseInfo,quoteInfo,baseVault,quoteVault})
+  }
+  function chain(method,params){
+    if(method==='getGenesisHash')return genesis
+    assert.equal(method,'getMultipleAccounts')
+    assert.equal(params[1].encoding,'base64')
+    reads.push(params[0])
+    return {value:params[0].map(k=>{
+      const a=accounts.get(k)
+      return a?{...a,data:[a.data.toString('base64'),'base64']}:null
+    })}
+  }
+  return {chain,rows,reads,accounts,records,...records[0]}
 }
-const page = (data, hasNextPage = false) => Response.json({success: true, data: {data, hasNextPage}})
-const lookup = (...rows) => discover({mint, token, fetcher: async () => page(rows)})
 
-test('validates decoded byte count, including leading zeros, before any fetch', async () => {
+test('invalid and wrapped SOL mints stop before Pump reads',async()=>{
   assert.ok(validMint(mint))
-  assert.ok(validMint('1'.repeat(31) + '2'))
-  for (const invalid of [null, {}, [mint], '1'.repeat(32), '2'.repeat(32), 'z'.repeat(44),
-    mint + ' ', mint + '\n', mint.slice(0, -1) + '0', '1' + mint]) {
-    assert.equal(validMint(invalid), false)
+  assert.ok(validMint('1'.repeat(31)+'2'))
+  for(const value of [null,{},[mint],'1'.repeat(32),'2'.repeat(32),'z'.repeat(44),
+    mint+' ',mint+'\n',mint.slice(0,-1)+'0','1'+mint])assert.equal(validMint(value),false)
+  assert.ok(validMint(String(NATIVE_MINT)))
+  assert.equal(pumpMint(String(NATIVE_MINT)),false)
+  for(const pair of [[mint,mint],['',token],[mint,'bad'],[mint,String(NATIVE_MINT)],[String(NATIVE_MINT),token]])
+    await assert.rejects(evidence(...pair),/Invalid pair/)
+})
+
+test('canonical PumpSwap read distinguishes real liquidity from virtual quotes and fee buckets',async()=>{
+  const f=fixture()
+  const result=await evidence(mint,token,f)
+  assert.equal(result.pump.complete,true)
+  assert.equal(result.partial,false)
+  assert.deepEqual(result.pools,[{token,quote:mint,venue:'PumpSwap',address:String(f.pool),
+    tokenReserve:10,memaqReserve:4.97,priceInMemaq:0.48}])
+  assert.equal(f.reads.length,3)
+  f.state.data=f.state.data.subarray(0,261)
+  assert.equal((await evidence(mint,token,f)).pools[0].memaqReserve,5)
+})
+
+test('no reverse pair, mismatched quote, other program or AMM-only listing can add membership',async()=>{
+  const f=fixture()
+  for(const [q,b] of [[token,mint],[String(creator),token]]){
+    const info=await evidence(q,b,f)
+    assert.equal(info.found,false)
+    assert.deepEqual(info.pools,[])
   }
-  const fetcher = () => assert.fail('invalid mint reached API')
-  for (const args of [{mint: ''}, {mint, token: mint}, {mint, token: 'bad'}]) {
-    await assert.rejects(discover({...args, fetcher}), /distinct Solana/)
+  f.curve.data[48]=0
+  const open=await evidence(mint,token,f)
+  assert.equal(open.pump.complete,false)
+  assert.deepEqual(open.pools,[])
+  f.curve.owner=String(PUMP_AMM_PROGRAM_ID)
+  assert.equal((await evidence(mint,token,f)).found,false)
+})
+
+test('invalid pool, ATA, mint owner, authority, empty or fee-only reserves do not count as liquidity',async()=>{
+  for(const change of [
+    f=>f.accounts.delete(String(f.pool)),
+    f=>f.state.owner=mint,
+    f=>f.state.executable=true,
+    f=>f.state.data[0]^=1,
+    f=>f.state.data[9]=1,
+    ...[11,43,75,139,171].map(at=>f=>f.state.data[at]^=1),
+    f=>f.baseVault.data[0]^=1,
+    f=>f.quoteVault.data[32]^=1,
+    f=>f.baseInfo.owner=mint,
+    f=>f.quoteVault.owner=String(TOKEN_2022_PROGRAM_ID),
+    f=>f.baseVault.data[108]=2,
+    f=>f.baseVault.data.writeBigUInt64LE(0n,64),
+    f=>f.quoteVault.data.writeBigUInt64LE(3_000_000n,64),
+    f=>f.quoteVault.data.writeBigUInt64LE(0n,64),
+    f=>f.state.data.writeBigInt64LE(-500_000_000n,245)
+  ]){
+    const f=fixture()
+    change(f)
+    const result=await evidence(mint,token,f)
+    assert.equal(result.found,true)
+    assert.deepEqual(result.pools,[],String(change))
   }
 })
 
-test('passes mint filter and cancellation, normalizes price and fee units in either orientation', async () => {
-  const signal = new AbortController().signal
-  const forward = await discover({mint, token, signal, fetcher: async (url, options) => {
-    const {origin, pathname, searchParams} = new URL(url)
-    assert.equal(origin + pathname, 'https://api-v3.raydium.io/pools/info/mint')
-    assert.equal(searchParams.get('mint1'), mint)
-    assert.equal(searchParams.get('mint2'), token)
-    assert.equal(searchParams.get('poolType'), 'standard')
-    assert.equal(options.signal, signal)
-    assert.equal(options.credentials, 'omit')
-    return page([row])
-  }})
-  assert.deepEqual(forward, {partial: false, pools: [{
-    address: row.id, token, symbol: 'USDC', name: 'USD Coin',
-    liquidityUsd: row.tvl, volume24hUsd: row.day.volume, feeRate: 0.003, lpFeeShare: 0.84,
-    memaqReserve: row.mintAmountA, tokenReserve: row.mintAmountB,
-    priceInMemaq: row.mintAmountA / row.mintAmountB
-  }]})
-  assert.deepEqual(await lookup({...row, mintA: row.mintB, mintB: row.mintA,
-    mintAmountA: row.mintAmountB, mintAmountB: row.mintAmountA}), forward)
+test('a full page batches RPC reads and keeps each pool plus both vaults together',async()=>{
+  const f=fixture(100)
+  const page=await listPools(mint,f.rows,f)
+  assert.equal(page.partial,false)
+  assert.equal(page.launches.length,100)
+  assert.deepEqual(page.pools.map(p=>p.token),f.rows.map(r=>r.token))
+  assert.ok(f.reads.length<=9)
+  assert.ok(f.reads.every(r=>r.length<=100))
 })
 
-test('does not accept wrong pair, spoof metadata, wrong program, unopened or empty pools', async () => {
-  const bad = [
-    {programId: row.id}, {id: 'short'}, {id: mint}, {mintA: row.mintB}, {mintB: row.mintA},
-    {mintA: {...row.mintA, address: secondPool}}, {mintB: {...row.mintB, address: secondPool}},
-    {mintB: {...row.mintB, chainId: 103}}, {mintA: {...row.mintA, programId: secondPool}},
-    {openTime: '999999999999'}, {mintAmountA: 0}, {mintAmountB: 0}, {mintAmountA: -3},
-    {mintAmountB: true}, {mintAmountB: '1'}, {mintAmountA: Number.MAX_VALUE, mintAmountB: 0.1}
-  ]
-  assert.deepEqual(await lookup(null, ...bad.map(change => ({...row, ...change}))),
-    {partial: false, pools: []})
-})
-
-test('avoids invented prices, fees or shares when data is incomplete or contradictory', async () => {
-  for (const change of [{config: null, feeRate: null}, {config: {}, hasDynamicFee: true},
-    {config: {protocolFeeRate: 999999, fundFeeRate: 20000, tradeFeeRate: 500}}]) {
-    const {pools: [pool]} = await lookup({...row, ...change, tvl: undefined, day: {volume: -1}})
-    assert.equal(pool.feeRate, null)
-    assert.equal(pool.lpFeeShare, null)
-    assert.equal(pool.liquidityUsd, null)
-    assert.equal(pool.volume24hUsd, null)
+test('partial or unavailable RPC never supplies a fake live pool',async()=>{
+  const f=fixture()
+  const chain=(...args)=>{
+    if(f.reads.length)throw Error('Missing pool')
+    return f.chain(...args)
   }
-})
-
-test('scans all pairs, deduplicates pool addresses without dropping separate pools for one mint', async () => {
-  let calls = 0
-  const result = await discover({mint, fetcher: async url => {
-    const params = new URL(url).searchParams
-    assert.equal(params.has('mint2'), false)
-    assert.equal(params.get('page'), String(++calls))
-    return calls === 1 ? page([row], true) : page([row, {...row, id: secondPool}])
-  }})
-  assert.equal(result.partial, false)
-  assert.deepEqual(result.pools.map(p => p.address), [row.id, secondPool])
-})
-
-test('flags a partial scan at the page limit', async () => {
-  let calls = 0
-  const result = await discover({mint, fetcher: async () => {
-    assert.ok(++calls <= 10)
-    return page([row], true)
-  }})
-  assert.equal(result.partial, true)
-  assert.equal(result.pools.length, 1)
-  assert.equal(calls, 10)
-})
-
-test('API errors and aborted scans never become an empty pair list', async () => {
-  assert.deepEqual(await lookup(), {pools: [], partial: false})
-  await assert.rejects(discover({mint, fetcher: async () => new Response(null, {status: 429})}), /429/)
-  for (const body of [{success: false}, {success: true, data: {data: []}}, null]) {
-    await assert.rejects(discover({mint, fetcher: async () => Response.json(body)}), /Invalid Raydium/)
-  }
-  await assert.rejects(discover({mint, signal: AbortSignal.abort(), fetcher: async (_, {signal}) =>
-    signal.throwIfAborted()}), {name: 'AbortError'})
+  const d=await evidence(mint,token,{chain})
+  assert.equal(d.partial,true)
+  assert.equal(d.found,true)
+  assert.deepEqual(d.pools,[])
+  const badChain=()=>String(creator)
+  assert.equal((await evidence(mint,token,{chain:badChain})).unavailable,true)
+  const page=await listPools(mint,f.rows,{chain:badChain})
+  assert.deepEqual(page,{launches:f.rows,pools:[],partial:true})
 })

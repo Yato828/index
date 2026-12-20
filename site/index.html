@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#92c7ff">
-<title>MEMAQ — The Memecoin Index</title>
-<meta name="description" content="Explore the Solana memecoin index. Learn how a $MEMAQ launch earns a share of funded rounds for creator payouts and token buybacks.">
-<meta property="og:title" content="MEMAQ — The Memecoin Index">
-<meta property="og:description" content="Explore the Solana memecoin index and see how funded rounds split each project's share between creator payouts and buybacks.">
+<title>MEMAQ — Solana launchpad & fee index</title>
+<meta name="description" content="Launch your coin paired with $MEMAQ on Pump. Keep your creator fees and qualify for a share of funded SOL payouts and token buybacks.">
+<meta property="og:title" content="MEMAQ — Solana launchpad & fee index">
+<meta property="og:description" content="Keep your creator fees and share in ours. See how $MEMAQ pairs qualify for SOL payouts and buybacks.">
 <meta property="og:image" content="https://yato828.github.io/index/x-avatar.png">
 <meta property="og:image:width" content="400">
 <meta property="og:image:height" content="400">
@@ -19,19 +19,19 @@
 <link rel="preload" as="image" href="wordmark.svg">
 <link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css?v=8">
-<link rel="stylesheet" href="launches.css?v=8">
-<link rel="stylesheet" href="pairs.css?v=11">
+<link rel="stylesheet" href="memaq.css?v=9">
+<link rel="stylesheet" href="launches.css?v=9">
+<link rel="stylesheet" href="pairs.css?v=12">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
-<link rel="stylesheet" href="pairing-story.css">
+<link rel="stylesheet" href="pairing-story.css?v=2">
 <link rel="stylesheet" href="address.css?v=2">
-<link rel="stylesheet" href="rewards.css?v=1">
+<link rel="stylesheet" href="rewards.css?v=2">
 <link rel="stylesheet" href="notice.css">
 </head>
 <body>
-<script src="notice.js"></script>
+<script src="notice.js?v=2"></script>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol viewBox="0 0 24 24" id="link"><path d="M10.5 6.5 13 4a5 5 0 0 1 7 7l-2.5 2.5m-4 4L11 20a5 5 0 0 1-7-7l2.5-2.5M8 16l8-8"/></symbol>
   <symbol viewBox="0 0 24 24" id="rocket"><path d="M8 15c4-10 9-12 14-13 0 7-5 12-13 15zM11 9 7 8l-5 5 6 1m7-1 1 4-5 5-1-5m-4 1-3 3"/><circle cx="16.5" cy="7.5" r="1" fill="currentColor"/></symbol>
@@ -47,11 +47,11 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <div class="wrap top">
     <a class="brand" href="./" aria-label="MEMAQ home"><img src="symbol.svg" width="40" height="30" alt=""><span>MEMAQ</span></a>
     <nav id="nav" aria-label="Main navigation">
-      <a href="#index" class="active">Index</a>
-      <a href="launchpad.html#/launch">Launchpad</a>
-      <a href="launchpad.html#/build">Build index</a>
-      <a href="#pairing">Pairing</a>
+      <a href="launchpad.html#/launch" class="active">Launchpad</a>
+      <a href="#pairing">How it works</a>
       <a href="#rewards">Rewards</a>
+      <a href="#pairs">Pairs</a>
+      <a href="#index">Index</a>
       <a href="launchpad.html#/docs">Docs <svg><use href="#out"/></svg></a>
     </nav>
     <div class="tools">
@@ -77,14 +77,14 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       </g>
     </svg>
     <div class="skybox">
-      <div id="coinscape" aria-label="Explore Solana coins"></div>
+      <div id="coinscape" aria-hidden="true"></div>
       <div class="pitch">
-        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Solana <span class="reward-badge" data-reward-badge hidden></span></div>
-        <h1><span class="wordmark"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></span><span>The Memecoin Index</span></h1>
-        <p class="reward-pitch">Launch with <b>$MEMAQ</b>. Each funded round splits your share 50/50 between SOL for you and buybacks of your coin. <a href="#rewards">See how ↓</a></p>
+        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Solana launchpad <span class="reward-badge" data-reward-badge hidden></span></div>
+        <h1><span class="wordmark"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></span><span>Keep your fees, share in ours</span></h1>
+        <p class="reward-pitch">Pair with <b>$MEMAQ</b> to join the <a href="#rewards">fee index</a>. Each funded round puts <b>30% of our SOL creator fees</b> toward creator payouts and coin buybacks.</p>
         <div class="actions">
           <a href="launchpad.html#/launch" class="btn primary">Launch a coin <svg><use href="#out"/></svg></a>
-          <button class="btn" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
+          <a href="#earn" class="btn">See the split ↓</a>
         </div>
         <button type="button" class="ca-badge" disabled aria-label="Solana contract address">
           <strong>CA</strong><span>Not published</span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
@@ -92,7 +92,101 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       </div>
     </div>
   </section>
-  <aside class="tape" aria-label="24-hour price changes in the sample index"><div id="ticker"></div></aside>
+  <div class="waiver-strip" data-waiver>
+    <a href="#first-100"><strong data-waiver-label>First 100 launches</strong> Zero MEMAQ service fee <span aria-hidden="true">↓</span></a>
+    <span>Network fees and rent apply</span>
+  </div>
+  <section id="pairing" aria-label="How pairing works">
+    <div class="wrap chapters">
+      <article class="current">
+        <div id="fund" class="chapter">
+          <a href="#discover">01 / 03 &nbsp; Launch with $MEMAQ ↓</a>
+          <h2>Your coin, your creator fees</h2>
+          <p>Launch here and earn creator fees in <b>$MEMAQ</b> on eligible trades. You keep those fees in full. Your share of our SOL fees comes on top.</p>
+          <p>Trading starts on the Pump bonding curve. If your coin graduates and migrates, the pair moves to its own <b>PumpSwap pool</b>.</p>
+          <a class="btn primary" href="launchpad.html#/launch">Start a launch <svg><use href="#out"/></svg></a>
+        </div>
+        <figure aria-label="Your new token pairs with $MEMAQ on Pump. A PumpSwap pool follows migration."></figure>
+      </article>
+      <article>
+        <div id="discover" class="chapter">
+          <a href="#earn">02 / 03 &nbsp; Grow your share ↓</a>
+          <h2>Two active days unlock 3× weight</h2>
+          <p>Every verified launch through MEMAQ starts with one share in the fee index. A qualifying trade on one day adds a second share. Another day adds a third.</p>
+          <p>A <b>3×</b> project gets three times the allocation of a <b>1×</b> project in the same round. Even a small launch can reach the top weight.</p>
+          <small>We count distinct UTC days in the seven days before collection. Trades must generate creator fees. Your own launch wallet and program wallets don’t count.</small>
+        </div>
+        <figure aria-label="Verified launch, one share. One qualifying day, two shares. Two or more days, three shares."></figure>
+      </article>
+      <article>
+        <div id="earn" class="chapter">
+          <a href="#rewards">03 / 03 &nbsp; Example round ↓</a>
+          <h2>SOL for you<br> Buybacks for your&nbsp;coin</h2>
+          <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees. Funding a round with <b>30%</b> puts <b>3 SOL</b> up for distribution.</p>
+          <p>Three projects qualify at 1×, 2× and 3×. At 3×, you get three of six shares. That’s <b>0.75 SOL for your wallet</b> and <b>0.75 SOL to buy your coin</b>, on top of your own creator fees.</p>
+          <small>Illustration only. Actual amounts depend on funding and total weight. Payments need treasury approval. Purchases also need liquidity.</small>
+        </div>
+        <figure aria-label="Example only. At 3× out of six shares, half of a 3 SOL round goes to your project, split evenly between your wallet and your buyback budget."></figure>
+      </article>
+    </div>
+  </section>
+  <section id="flywheel" aria-labelledby="reward-title">
+    <div class="wrap wheel-layout" id="rewards">
+      <div class="story">
+        <div class="cycle" aria-hidden="true">
+          <span class="your-mark"><svg><use href="#star"/></svg></span>
+          <span class="flow"><i></i><i></i></span>
+          <img class="pool-mark" src="avatar.png?v=3" alt="">
+        </div>
+        <h2 id="reward-title">The MEMAQ flywheel</h2>
+        <p>Each new pair gives $MEMAQ holders another coin to trade. As $MEMAQ collects more SOL creator fees, the budget for paired launches can grow. <b>30% of a verified collection</b> funds each round.</p>
+        <p>Half of your share goes to your wallet. The treasury reserves the other half to buy your coin. Launch once and stay eligible for future funded rounds.</p>
+        <div class="reward-split">
+          <div><strong>50%</strong> SOL to your wallet</div>
+          <div><strong>50%</strong> Buyback budget</div>
+        </div>
+        <a class="btn primary" href="launchpad.html#/launch">Launch with $MEMAQ <svg><use href="#out"/></svg></a>
+        <p class="reward-waiver" id="first-100"><strong>Zero MEMAQ service fee for the first 100 verified launches.</strong> Pay Solana fees and account rent upfront. Standard launches costing up to 0.05 SOL can qualify for a refund with an active sponsor’s approval. <span data-reward-slots></span></p>
+      </div>
+      <div class="steps">
+        <details open><summary>How do I join the fee index?</summary><p>Create a new coin here with <b>Your coin / $MEMAQ</b>. We verify the original Pump pair and creator on Solana. Once verified, your coin appears in the launch feed and enters rounds whose fees are collected after your launch. You can qualify before graduation.</p></details>
+        <details><summary>Which trades count toward 3×?</summary><p>We check the last seven days for verified creator fees on your Pump curve or qualifying buys and sells in your canonical PumpSwap pool. Each distinct UTC date adds one share, up to two extra. We exclude your launch wallet, the $MEMAQ creator’s wallet, the treasury and the sponsor. Your weight is recalculated for each round.</p></details>
+        <details><summary>How much is one share worth?</summary><p>Divide the funded amount by the sum of all launch weights. In our <a href="#earn">example round</a>, 3 SOL divided by six shares is 0.5 SOL per share.</p>
+          <table class="example-split" aria-label="Example only, three launches share a funded round of 3 SOL">
+            <thead><tr><th scope="col">Weight</th><th scope="col">To creator</th><th scope="col">For buybacks</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1×</th><td>0.25 SOL</td><td>0.25 SOL</td></tr>
+              <tr><th scope="row">2×</th><td>0.50 SOL</td><td>0.50 SOL</td></tr>
+              <tr><th scope="row">3×</th><td>0.75 SOL</td><td>0.75 SOL</td></tr>
+            </tbody>
+          </table>
+          <p>More qualifying projects can reduce the value of each share. Without funding there’s no payout.</p>
+        </details>
+        <details><summary>Who buys my coin?</summary><p>The treasury sets aside half your allocation for a purchase and holds the tokens it buys. Both payments and purchases need its signature. Buybacks require a trading route and liquidity. The <a href="rewards.html">public ledger</a> shows separate receipts for both. A budget doesn’t guarantee a purchase, a higher price or a profit.</p></details>
+        <details><summary>Does every trade fund a round?</summary><p>Your coin’s creator fees stay with you. A round uses only SOL creator fees collected from $MEMAQ itself on Pump or its canonical PumpSwap pool. A trade in your coin can raise your weight without adding SOL to the round.</p></details>
+        <details><summary>What if both tokens rise?</summary><p>Your coin’s price in SOL depends on its price in $MEMAQ and the SOL price of $MEMAQ. If both rise 10%, the combined move is 1.10 × 1.10, or 21% before costs. If both fall 10%, the combined loss is 19%. This price effect is separate from your fee weight.</p></details>
+        <details><summary>Can I join with an existing token?</summary><p>Only a new launch through MEMAQ with the original $MEMAQ pair qualifies. Buying $MEMAQ, making a separate pool or tracking coins in a <a href="launchpad.html#/build">personal index</a> gives no fee share. Market cap multipliers in that tool model price changes only.</p></details>
+      </div>
+    </div>
+    <div class="wrap reward-round">
+      <div class="reward-heading">
+        <h3>Latest round</h3>
+        <a href="rewards.html">View all rounds <svg><use href="#out"/></svg></a>
+      </div>
+      <p data-reward-status role="status">Checking funding status…</p>
+      <div id="reward-receipt" hidden></div>
+    </div>
+  </section>
+  <section class="wrap" id="launches" aria-label="Memecoin launches"></section>
+  <section class="wrap" id="pairs" aria-labelledby="pairs-title">
+    <div class="pair-head"><div><h2 id="pairs-title">Verified $MEMAQ pairs</h2>
+      <p id="registry-status" role="status">Checking the official mint…</p></div>
+      <a class="btn primary" href="launchpad.html#/launch">Launch a coin <svg><use href="#out"/></svg></a>
+    </div>
+    <div id="registry-list"></div>
+    <button id="more-pairs" hidden>Show more pairs ↓</button>
+  </section>
+  <aside class="tape" hidden aria-label="24-hour price changes in the sample index"><div id="ticker"></div></aside>
   <section id="index" class="wrap board">
     <div class="toolbar">
       <div class="board-title">
@@ -108,9 +202,10 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
         </div>
       </div>
     </div>
+    <p id="market-caption">Sample market data for comparison only</p>
     <div class="chart">
       <table>
-        <thead><tr><th>#</th><th>Coin</th><th><button data-sort="price">Price</button></th><th><button data-sort="change">24h</button></th><th><button data-sort="cap">Market cap</button></th><th class="weight">Weight</th><th>Pair</th></tr></thead>
+        <thead><tr><th>#</th><th>Coin</th><th><button data-sort="price">Price</button></th><th><button data-sort="change">24h</button></th><th><button data-sort="cap">Market cap</button></th><th class="weight">Cap share</th></tr></thead>
         <tbody id="list"></tbody>
       </table>
       <p id="empty" role="status">Loading coins…</p>
@@ -119,83 +214,6 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
         <button id="switch">Explore all coins →</button>
         <div id="pager" hidden><button id="prev">← Prev</button><span id="page"></span><button id="next">Next →</button></div>
       </div>
-    </div>
-  </section>
-  <section class="wrap" id="launches" aria-label="Memecoin launches"></section>
-  <section id="pairing" aria-label="How pairing works">
-    <div class="wrap chapters">
-      <article class="current">
-        <div id="fund" class="chapter">
-          <a href="#discover">01 / 03 &nbsp; How pairing works ↓</a>
-          <h2>Two tokens, <br>one pool.</h2>
-          <p>Take $WIF as an example. MEMAQ checks both token addresses to find the WIF/MEMAQ pool on Raydium.</p>
-          <p>If there’s no pool, a liquidity provider can deposit both tokens. Their starting ratio sets the first price.</p>
-          <button class="btn primary" data-pair>Check a pair <svg><use href="#link"/></svg></button>
-        </div>
-        <figure aria-label="Example of WIF and MEMAQ deposits into one pool"></figure>
-      </article>
-      <article>
-        <div id="discover" class="chapter">
-          <a href="#earn">02 / 03 &nbsp; Discovery ↓</a>
-          <h2>Get found beside other coins.</h2>
-          <p>The pairs board lists verified pools with liquidity. Visitors can share your pair or add your coin to a personal index.</p>
-          <p>Each coin has its own pool. With liquidity in the pool, $MEMAQ holders can swap directly for your token on Raydium.</p>
-          <small>Illustrative pairs. A listing doesn’t guarantee trades.</small>
-        </div>
-        <figure aria-label="Four separate example pairs with MEMAQ as the common quote"></figure>
-      </article>
-      <article>
-        <div id="earn" class="chapter">
-          <a href="#pairs">03 / 03 &nbsp; Trading fees ↓</a>
-          <h2>What could your share earn?</h2>
-          <p>In this example, 84% of each 0.25% swap fee stays in the pool for liquidity providers (LPs). On $10,000 of trades that’s $21 for all LPs. A 10% share earns $2.10 before costs.</p>
-          <small>Gross fees only. Listing alone pays $0. Price changes and costs can outweigh fees.</small>
-          <a href="#pairs">Explore pairs ↓</a>
-        </div>
-        <figure aria-label="Estimated pool fees and your share"></figure>
-      </article>
-    </div>
-  </section>
-  <section class="wrap" id="pairs" aria-labelledby="pairs-title">
-    <div class="pair-head"><div><h2 id="pairs-title">$MEMAQ pairs</h2>
-      <p id="registry-status" role="status">Checking the official mint…</p></div>
-      <button class="btn primary" data-pair>Check a coin <svg><use href="#link"/></svg></button>
-    </div>
-    <div id="registry-list"></div>
-    <button id="more-pairs" hidden>Show more pairs ↓</button>
-  </section>
-  <section id="flywheel" aria-labelledby="reward-title">
-    <div class="wrap wheel-layout" id="rewards">
-      <div class="story">
-        <div class="cycle" aria-hidden="true">
-          <span class="pool"><img src="tokens/wif.webp" alt=""><img src="tokens/bonk.webp" alt=""><img src="tokens/pengu.webp" alt=""></span>
-          <span class="flow"><i></i><i></i></span>
-          <img class="pool-mark" src="avatar.png?v=3" alt="">
-        </div>
-        <h2 id="reward-title">The MEMAQ flywheel</h2>
-        <p>You keep your coin’s creator fees. The fee index distributes <b>30% of $MEMAQ’s collected SOL creator fees</b> in each funded round. Your weight of 1× to 3× sets your share.</p>
-        <div class="reward-split">
-          <div><strong>50%</strong> SOL to creator</div>
-          <div><strong>50%</strong> Buyback budget</div>
-        </div>
-        <a class="btn primary" href="launchpad.html#/launch">Launch a coin <svg><use href="#out"/></svg></a>
-        <p class="reward-waiver"><strong>No MEMAQ service fee for the first 100 verified launches.</strong> Solana fees, rent and any pool costs still apply. <span data-reward-slots></span></p>
-      </div>
-      <div class="steps">
-        <details open><summary>How do I qualify?</summary><p>Launch through MEMAQ and select <b>Your coin / $MEMAQ</b> on Pump before signing. Your verified launch starts at 1× weight. A SOL launch or a separate Raydium pool can’t earn these rewards, even if your coin appears in the index.</p></details>
-        <details><summary>How do I reach 3× weight?</summary><p>We look back seven days from fee collection. One UTC day with a verified swap that generates creator fees on your Pump curve or its PumpSwap pool raises your weight to 2×. A second day brings it to 3×. Trades signed by your launch wallet or the program wallets don’t count. Your weight only changes your share of the round.</p></details>
-        <details><summary>What could that pay?</summary><p>For example, collecting 10 SOL in fees funds a 3 SOL round. If three launches have weights of 1×, 2× and 3×, the 2× launch gets 2 of 6 shares. That’s 1 SOL in total, split into 0.5 SOL for the creator and 0.5 SOL for buybacks. Without funding, there’s no payout.</p></details>
-        <details><summary>How do buybacks work?</summary><p>The treasury reserves half of your allocation to buy your coin and holds the tokens it purchases. Both payouts and purchases need approval from the treasury wallet. Buybacks also depend on liquidity. A budget doesn’t guarantee a purchase, price increase or profit.</p></details>
-        <details><summary>What about regular trading fees?</summary><p>Pump creator fees still go to eligible recipients. Raydium swap fees accrue to liquidity providers, who risk losing their deposit. Holding $MEMAQ or adding a coin to a personal index pays no bonus.</p></details>
-      </div>
-    </div>
-    <div class="wrap reward-round">
-      <div class="reward-heading">
-        <h3>Latest round</h3>
-        <a href="rewards.html">View all rounds <svg><use href="#out"/></svg></a>
-      </div>
-      <p data-reward-status role="status">Checking funding status…</p>
-      <div id="reward-receipt" hidden></div>
     </div>
   </section>
 </main>
@@ -215,14 +233,13 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <p id="wallet-info"></p><div id="wallet-list"></div><p id="wallet-status" role="status"></p>
 </dialog>
 <div id="project-message" role="status" hidden></div>
-<script type="module" src="project.js?v=11"></script>
+<script type="module" src="project.js?v=12"></script>
 <script src="wallet.js"></script>
 <script src="pages-market.js?v=8"></script>
-<script src="memaq-pair.js?v=10"></script>
-<script src="memaq.js?v=11"></script>
-<script type="module" src="sky.js?v=6"></script>
-<script type="module" src="pairs.mjs?v=11"></script>
-<script type="module" src="pairing-story.mjs?v=9"></script>
-<script type="module" src="rewards.mjs?v=2"></script>
+<script src="memaq.js?v=12"></script>
+<script type="module" src="sky.js?v=7"></script>
+<script type="module" src="pairs.mjs?v=12"></script>
+<script type="module" src="pairing-story.mjs?v=10"></script>
+<script type="module" src="rewards.mjs?v=3"></script>
 </body>
 </html>

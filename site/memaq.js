@@ -11,14 +11,6 @@ const make=(tag,cls,text)=>{
   if(text!=null)node.textContent=text
   return node
 }
-const glyph=id=>{
-  const node=document.createElementNS('http://www.w3.org/2000/svg','svg')
-  node.setAttribute('aria-hidden','true')
-  node.innerHTML='<use href="#'+id+'"/>'
-  return node
-}
-const launchPair=c=>window.openMemaqPair(basket.get(c?.mint)||c)
-document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>launchPair())
 const menu=$('#menu-button'),nav=$('#nav'),panel=$('#settings'),filters=$('#filter')
 function toggle(el,button,show){
   if(el===nav)nav.classList.toggle('show',show)
@@ -69,10 +61,7 @@ function tape(coins){
     const line=make('div','strip')
     if(copy)line.setAttribute('aria-hidden',true)
     for(const c of repeated){
-      const b=make('button')
-      b.title='Preview '+symbol(c)+' / $MEMAQ'
-      b.tabIndex=-1
-      b.onclick=()=>launchPair(c)
+      const b=make('span','quote-item')
       b.append(picture(c),symbol(c),pct(c.change))
       line.append(b)
     }
@@ -113,12 +102,11 @@ function addRow(c,rank,catalog){
     return td
   }
   cell(String(rank))
-  const coin=make('button','coin'),icon=make('span','icon',symbol(c)[0]),label=make('span')
+  const coin=make('div','coin'),icon=make('span','icon',symbol(c)[0]),label=make('span')
   if(basket.has(c.mint)||c.icon?.startsWith('https://static.datapi.jup.ag/'))icon.append(picture(c))
   label.append(make('strong','',symbol(c)),make('small','',c.name))
   coin.append(icon,label)
   coin.title=c.mint
-  coin.onclick=()=>launchPair(c)
   cell(coin)
   cell(money(c.price))
   cell(pct(c.change))
@@ -131,11 +119,6 @@ function addRow(c,rank,catalog){
     bar.append(fill)
     weight.append(bar,(ratio*100).toFixed(2)+'%')
   }else weight.textContent=c.mint.slice(0,4)+'…'+c.mint.slice(-4)
-  const btn=make('button','pair')
-  btn.setAttribute('aria-label','Preview pair for '+symbol(c))
-  btn.append(glyph('link'),make('span','','Pair'))
-  btn.onclick=()=>launchPair(c)
-  cell(btn)
   rows.append(row)
 }
 async function render(){
@@ -166,7 +149,11 @@ async function render(){
     b.className=b.dataset.sort===sort?(direction===1?'sorted asc':'sorted'):''
     b.parentElement.setAttribute('aria-sort',b.dataset.sort===sort?(direction===1?'ascending':'descending'):'none')
   })
-  $('th.weight').textContent=searchAll?'Mint':'Weight'
+  $('th.weight').textContent=searchAll?'Mint':'Cap share'
+  $('#market-caption').textContent=searchAll
+    ? 'Historical Pump migrations · The catalog includes coins outside MEMAQ.'
+    : indexed ? 'Verified $MEMAQ pairs · Market cap shares are separate from fee index weights.'
+      : 'Sample coins for market comparison only · No MEMAQ pairing or endorsement implied.'
   $('#stamp').textContent=searchAll?'Migration catalog · Quotes may be stale':marketState||'Sample coins · Quotes may be stale'
   $('#switch').textContent=searchAll?'← Back to index':'Explore all coins →'
   $('#pager').hidden=!searchAll||!offset&&!more
@@ -217,7 +204,6 @@ async function refreshIndex(){
   const rows=members?indexRows.map(row=>({...basket.get(row.mint),...row})):featured
   const paint=(coins,state)=>{
     indexed=members
-    window.memaqMembers=members?new Map(coins.map(c=>[c.mint,c])):null
     sample=coins
     total=coins.every(c=>Number.isFinite(c.cap)&&c.cap>0)?coins.reduce((n,c)=>n+c.cap,0):0
     marketState=state

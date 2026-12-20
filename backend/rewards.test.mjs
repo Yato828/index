@@ -5,7 +5,7 @@ import {mkdtempDisposableSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {allocate,rewards} from './rewards.mjs'
-import {solana} from '../site/cpmm-bundle.js?v=3'
+import {solana} from '../site/solana-bundle.js?v=3'
 const key=n=>solana.encodeSignature(Buffer.alloc(32,n))
 const sig=n=>solana.encodeSignature(Buffer.alloc(64,n))
 const cfg={mint:key(5),creator:key(6),treasury:key(7)}

@@ -2,11 +2,11 @@
 
 See [deployment instructions](../DEPLOY.md) for the Pages + API and single-domain setups. Node 26 serves both the frontend and API. Use `node backend/server.mjs` for local development. The default URL is http://127.0.0.1:8791/. The split-server browser tests also expect a static server on port 8789 using `python3 -m http.server 8789 --bind 127.0.0.1 --directory site`.
 
-The server starts with the CA in site/project.json unless a value is already saved in SQLite. Pages without a configured API can only show local history and public API results. An empty mint disables pair checks but allows separate SOL launches.
+The server starts with the CA in site/project.json unless a value is already saved in SQLite. Pages without a configured API can display the walkthrough, launch preview, market samples and personal indices. Public launch registration and signing require the shared API. An empty mint disables both launch and pair verification. The launchpad only offers the new coin as base and the configured $MEMAQ mint as quote.
 
 ## Contract address
 
-Open [Admin](http://127.0.0.1:8791/admin/) directly in your browser. Paste the full Solana token mint, enter the password and save. Verify the address independently before publishing. Public deployments check the token account through RPC. This cannot establish project ownership. Removing the address disables MEMAQ pair checks.
+Open [Admin](http://127.0.0.1:8791/admin/) directly in your browser. Paste the full Solana token mint, enter the password and save. Verify the address independently before publishing. Public deployments check the token account through RPC. This cannot establish project ownership. Removing the address disables launches and pair checks.
 
 The local process generates `backend/.admin-password` on first start, readable only by the current user. Keep the backend directory outside the public web root. To rotate the password or deploy, configure `MEMAQ_ADMIN_PASSWORD` as a server secret of at least 16 characters and restart. Serve only `site/` as static assets.
 
@@ -16,9 +16,9 @@ For a public site use one registry process with persistent SQLite, HTTPS and an 
 
 The history uses the same SQLite file. A background metadata lookup on history reads stores public Jupiter names, symbols and thumbnails up to 64 KiB. Larger images retain their URLs. Public deployments can host content-addressed image and metadata files. A small preview also stays in the originating browser.
 
-- `POST /api/intent` records the new public mint and the current confirmed slot before signing. The body contains only `token`.
-- `POST /api/launch?signature=SIGNATURE` takes the same body after confirmation. The server loads the public transaction from mainnet and checks success, the signing mint, Pump create_v2 and the slot window. This links a launch to a prior intent, without authenticating the web client. Set `SOLANA_RPC` to a trusted mainnet endpoint if needed.
-- `GET /api/history` returns a page of unique coins. Pass `next` as `after` for additional pages. Historical pairs do not imply current liquidity.
+- `POST /api/intent?mint=QUOTE` binds the new public mint to the current official quote and confirmed slot before signing. The body contains only `token`.
+- `POST /api/launch?mint=QUOTE&signature=SIGNATURE` takes the same body after confirmation. The server loads the public transaction from mainnet and checks the successful signature, signing mint, Pump create_v2, slot window, native quote and creator wallet against the Pump curve. The uploaded logo, name and ticker join the launch feed only after verification. A changed or missing quote stops new submissions. Reconciliation resumes original pending signatures when their quote is active. This links a launch to a prior intent, without authenticating the web client. Set `SOLANA_RPC` to a trusted mainnet endpoint if needed.
+- `GET /api/history` returns a page of unique Pump pairs with the configured quote. Standalone pool observations and historical SOL launches stay out of the feed. Pass `next` as `after` for additional pages. Historical pairs do not imply current liquidity.
 
 ## API
 
@@ -27,11 +27,11 @@ The history uses the same SQLite file. A background metadata lookup on history r
 - Submitted signatures are checked again in the background during the 24-hour intent lifetime. The service never signs or resubmits transactions.
 
 - `GET /api/status` returns the configured mint and activation state.
-- `GET /api/pair?mint=QUOTE&token=BASE` inspects a Pump curve and looks up Raydium CPMM reserves. Confirmed matches enter the historical feed without changing the live board.
-- `POST /api/register?mint=QUOTE` accepts a JSON object containing only the token mint, for example `{"token":"BASE"}`. It upserts a launch only when the on-chain Pump account has the configured quote. The primary key is the pair of mints. No signature, funds, wallet identity or list of user assets is accepted.
-- `GET /api/index?mint=QUOTE` returns registered Pump launches in pages of 100. Pass `after` from the previous response's `next` for additional pages. The first page also includes Raydium data, refreshed on demand after 60 seconds. Group pools by base mint for display. Raydium entries are never persisted as permanent membership.
+- `GET /api/pair?mint=QUOTE&token=BASE` checks the native Pump curve and, after graduation, reads its canonical PumpSwap pool and vaults. This read does not register a launch.
+- `POST /api/register?mint=QUOTE` accepts a JSON object containing only the token mint, for example `{"token":"BASE"}`. It upserts a launch only when the on-chain Pump account has the configured quote. This adds the pair to the public history but does not qualify it for the fee index. The primary key is the pair of mints. No signature, funds, wallet identity or list of user assets is accepted.
+- `GET /api/index?mint=QUOTE` returns registered Pump launches in pages of 100. Pass `after` from the previous response's `next` for additional pages. Each page rechecks the registered curves and canonical PumpSwap pools on demand, with up to 60 seconds of caching per page. The registry persists the launch, not a perpetual claim of liquidity.
 
-A missing response or a partial scan does not prove that no pair exists. A completed curve does not establish a current PumpSwap reserve. A Raydium match represents indexed reserves and can lag. Neither result proves a project's identity, who owns LP shares or a right to receive money. Rate-limited endpoints may be temporarily unavailable. Pump evidence is collected on submitted addresses, without a historical event crawler.
+The board shows a PumpSwap pool only after a completed Pump curve, a verified canonical [PumpSwap](https://github.com/pump-fun/pump-public-docs/blob/main/docs/PUMP_SWAP_README.md) account and positive spendable reserves in both associated token accounts. Quote liquidity excludes accrued creator and protocol fees. The spot ratio includes the signed virtual quote adjustment. Both vaults and the pool are read in one RPC snapshot. A partial scan may show the last verified curve without current pool information. A listing alone does not establish entitlement to rewards. The registry uses submitted mint addresses and does not crawl historical creation events.
 
 Personal indices are independent of the registry. The first complete Jupiter market-cap snapshot for one to five mints is the 1× baseline. The product of cap ratios is shown separately from manual multipliers. Fees accrue at trading venues. The registry records verified reward rounds. Only the connected wallets sign and send transactions.
 
@@ -53,6 +53,7 @@ node --test pool-sdk/pool.test.mjs backend/*.test.mjs *-tests.mjs Index/v4/pump-
 node rewards-ui.cjs
 node ca-ui.cjs
 node pairing-ui.cjs
+node launch-flow-ui.cjs
 node remote-ui.cjs
 ```
 

@@ -9,9 +9,8 @@ import {createRegistry} from './server.mjs'
 
 // Synthetic, correctly encoded 32-byte addresses. All external lookups are mocked.
 const mint = '2'.repeat(44), token = '3'.repeat(44), creator = '4'.repeat(44)
-const pool = {address:'5'.repeat(44), token, tokenReserve:100, memaqReserve:200}
+const pool = {venue:'PumpSwap', address:'5'.repeat(44), token, quote:mint, tokenReserve:100, memaqReserve:200}
 const match = () => ({matched:true, complete:false, creator})
-const empty = () => ({pools:[], partial:false})
 const offline = () => { throw Error('private provider failure') }
 const keys = Array.from({length:101}, (_, n) =>
   '6'.repeat(42) + n.toString(16).padStart(2, '0').replaceAll('0', 'z'))
@@ -22,10 +21,8 @@ const post = body => ({
 
 async function open(t, options={}) {
   const inspect = t.mock.fn(options.inspect ?? (() => ({matched:false})))
-  const search = t.mock.fn(options.search ?? empty)
-  const list = t.mock.fn(options.list ?? empty)
   const quote = options.mint ?? mint
-  const server = createRegistry({mint:quote, filename:options.filename, password:options.password, chain:options.chain||offline, inspect, search, list})
+  const server = createRegistry({mint:quote, filename:options.filename, password:options.password, chain:options.chain||offline, inspect})
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const close = async () => {
@@ -41,12 +38,12 @@ async function open(t, options={}) {
     return {data, headers:response.headers}
   }
   return {
-    request, close, inspect, search, list,
+    request, close, inspect,
     index: async (suffix='') => (await request('index?mint='+quote+suffix)).data,
     pair: async (key=token) => (await request('pair?mint='+quote+'&token='+key)).data,
     register: async (key=token, status=200) =>
       (await request('register?mint='+quote, post({token:key}), status)).data,
-    calls: () => [inspect, search, list].map(fn => fn.mock.callCount())
+    calls: () => inspect.mock.callCount()
   }
 }
 
@@ -54,10 +51,12 @@ test('a missing or invalid quote mint cannot activate the registry', async t => 
   assert.throws(() => createRegistry({mint:'invalid'}), /Invalid MEMAQ mint/)
   const api = await open(t, {mint:''})
   assert.deepEqual((await api.request('status')).data, {configured:false, mint:''})
+  await api.request('intent?mint='+mint, post({token}), 503)
+  await api.request('launch?mint='+mint, post({token}), 503)
   await api.request('index?mint='+mint, {}, 503)
   await api.request('pair?mint='+mint+'&token='+token, {}, 503)
   await api.request('register?mint='+mint, post({token}), 503)
-  assert.deepEqual(api.calls(), [0,0,0])
+  assert.equal(api.calls(),0)
 })
 
 test('stale clients and invalid requests are rejected before any lookups', async t => {
@@ -77,7 +76,7 @@ test('stale clients and invalid requests are rejected before any lookups', async
     {token, wallet:creator}, {token, complete:true}, {token, fees:100}]) {
     await api.request(register, post(bad), 400)
   }
-  assert.deepEqual(api.calls(), [0,0,0])
+  assert.equal(api.calls(),0)
   assert.deepEqual((await api.index()).launches, [])
 })
 
@@ -100,7 +99,7 @@ test('CORS permits the site and local previews and rejects other origins before 
     assert.equal(headers.has('access-control-allow-origin'), false)
     await api.request(path, {method:'OPTIONS', headers:{origin}}, 403)
   }
-  assert.deepEqual(api.calls(), [0,0,0])
+  assert.equal(api.calls(),0)
 })
 
 test('a GET never writes, repeated POSTs share evidence and persist one Pump record', async t => {
@@ -114,9 +113,8 @@ test('a GET never writes, repeated POSTs share evidence and persist one Pump rec
   const saved = await Promise.all([api.register(), api.register()])
   for (const data of saved) assert.deepEqual(data, {...preview, registered:true})
   assert.deepEqual((await api.index()).launches, [preview.pump])
-  assert.deepEqual(api.calls(), [1,1,1])
+  assert.equal(api.calls(),2)
   assert.deepEqual(api.inspect.mock.calls[0].arguments, [token, mint])
-  assert.deepEqual(api.search.mock.calls[0].arguments, [{mint, token}])
   complete = true
   t.mock.timers.tick(15001)
   const newer = await api.pair()
@@ -124,7 +122,7 @@ test('a GET never writes, repeated POSTs share evidence and persist one Pump rec
   assert.deepEqual((await api.index()).launches, [preview.pump])
   await api.register()
   assert.deepEqual((await api.index()).launches, [newer.pump])
-  assert.deepEqual(api.calls(), [2,2,1])
+  assert.equal(api.calls(),4)
 })
 
 test('durable launches survive a restart and stay scoped to their quote mint', async t => {
@@ -134,7 +132,7 @@ test('durable launches survive a restart and stay scoped to their quote mint', a
     const first = await open(t, {filename, inspect:match})
     const {pump} = await first.register()
     await first.close()
-    const second = await open(t, {filename})
+    const second = await open(t, {filename, inspect:offline})
     assert.deepEqual((await second.index()).launches, [pump])
     await second.close()
     const other = await open(t, {filename, mint:creator})
@@ -152,55 +150,47 @@ test('a negative lookup never registers, and a failed source is reported as part
   assert.equal(none.found, false)
   assert.equal(none.registered, false)
   assert.deepEqual((await normal.index()).launches, [])
-  const lostPump = await open(t, {inspect:offline})
-  const partial = await lostPump.register()
-  assert.equal(partial.partial, true)
-  assert.equal(partial.found, false)
-  assert.equal(partial.registered, false)
-  const lostRay = await open(t, {inspect:match, search:offline})
-  const saved = await lostRay.register()
-  assert.equal(saved.partial, true)
-  assert.equal(saved.found, true)
-  assert.equal(saved.registered, true)
-  assert.deepEqual((await lostRay.index()).launches, [saved.pump])
+  const pending = await open(t, {inspect:()=>({...match(),complete:true,partial:true})})
+  const saved=await pending.register()
+  assert.equal(saved.partial,true)
+  assert.equal(saved.registered,true)
+  assert.deepEqual(saved.pools,[])
+  assert.deepEqual((await pending.index()).pools,[])
 })
 
 test('a full outage returns 503, caches briefly and recovers without inventing a launch', async t => {
   t.mock.timers.enable({apis:['Date'], now:Date.now()})
   let down = true
-  const api = await open(t, {inspect:() => down ? offline() : match(), search:offline})
+  const api = await open(t, {inspect:() => down ? offline() : match()})
   const failure = await api.register(token, 503)
-  assert.deepEqual(failure, {error:'Pair sources unavailable'})
+  assert.deepEqual(failure, {error:'Pump verification unavailable'})
   assert.deepEqual((await api.index()).launches, [])
   down = false
   await api.register(token, 503)
-  assert.deepEqual(api.calls(), [1,1,1])
+  assert.equal(api.calls(),1)
   t.mock.timers.tick(3001)
   assert.equal((await api.register()).registered, true)
-  assert.deepEqual(api.calls(), [2,2,1])
+  assert.equal(api.calls(),2)
 })
 
-test('Raydium pools are discoverable, expire independently and never become Pump launches', async t => {
-  t.mock.timers.enable({apis:['Date'], now:Date.now()})
-  let available = true
-  const ray = () => ({pools:available ? [pool] : [], partial:false})
-  const api = await open(t, {search:ray, list:ray})
-  const result = await api.register()
-  assert.equal(result.found, true)
-  assert.equal(result.registered, false)
-  assert.equal(result.pump, null)
-  assert.deepEqual(result.pools, [pool])
-  assert.deepEqual(await api.index(), {mint, launches:[], pools:[pool], partial:false, next:null})
-  assert.deepEqual(api.list.mock.calls[0].arguments, [mint])
-  available = false
-  assert.deepEqual((await api.index()).pools, [pool])
-  assert.deepEqual((await api.index('&after='+token)).pools, [])
-  assert.deepEqual(api.calls(), [1,1,1])
+test('the board rechecks completion and vaults and forgets empty liquidity without losing the launch',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  let live=null,complete=false
+  const api=await open(t,{inspect:()=>({...match(),complete,pool:live})})
+  assert.equal((await api.register()).registered,true)
+  assert.deepEqual((await api.index()).pools,[])
+  live=pool
+  complete=true
   t.mock.timers.tick(60001)
-  assert.equal((await api.pair()).found, false)
-  assert.deepEqual((await api.index()).pools, [])
-  assert.deepEqual((await api.index()).launches, [])
-  assert.deepEqual(api.calls(), [2,2,2])
+  const active=await api.index()
+  assert.equal(active.launches[0].complete,true)
+  assert.deepEqual(active.pools,[pool])
+  live=null
+  t.mock.timers.tick(60001)
+  const empty=await api.index()
+  assert.deepEqual(empty.pools,[])
+  assert.equal(empty.launches.length,1)
+  assert.equal(empty.launches[0].complete,true)
 })
 
 test('launch pagination has no gaps or duplicates across the per-client rate limit', async t => {
@@ -208,7 +198,7 @@ test('launch pagination has no gaps or duplicates across the per-client rate lim
   const api = await open(t, {inspect:match})
   for (const key of keys.slice(0,60)) await api.register(key)
   await api.register(keys[60], 429)
-  assert.deepEqual(api.calls(), [60,60,0])
+  assert.equal(api.calls(),60)
   t.mock.timers.tick(60001)
   for (const key of keys.slice(60)) await api.register(key)
   const first = await api.index()
@@ -218,7 +208,7 @@ test('launch pagination has no gaps or duplicates across the per-client rate lim
   assert.equal(last.next, null)
   const collected = [...first.launches, ...last.launches].map(item => item.token)
   assert.deepEqual(collected, keys.toSorted())
-  assert.deepEqual(api.calls(), [101,101,1])
+  assert.equal(api.calls(),202)
 })
 
 test('parallel lookups share an in-flight check and release capacity afterwards', {timeout:5000}, async t => {
@@ -239,39 +229,39 @@ test('parallel lookups share an in-flight check and release capacity afterwards'
   }
   const [saved, first] = await Promise.all([samePair, ...previews])
   assert.deepEqual(saved, {...first, registered:true})
-  assert.deepEqual(api.calls(), [10,10,0])
+  assert.equal(api.calls(),10)
   assert.equal((await api.register(keys[10])).registered, true)
-  assert.deepEqual(api.calls(), [11,11,0])
+  assert.equal(api.calls(),11)
 })
 
-test('a hung source times out without discarding evidence from the other source', async t => {
+test('a hung Pump RPC is reported as unavailable, never as a negative lookup',async t=>{
   t.mock.timers.enable({apis:['setTimeout']})
-  const hung = () => new Promise(() => {})
-  const ray = evidence(mint, token, {inspect:hung, search:() => ({pools:[pool], partial:false})})
-  const both = evidence(mint, token, {inspect:hung, search:hung})
-  await Promise.resolve()
+  const lookup=evidence(mint,token,{inspect:()=>new Promise(()=>{})})
   t.mock.timers.tick(12001)
-  const result = await ray
-  assert.equal(result.found, true)
-  assert.equal(result.partial, true)
-  assert.equal(result.unavailable, false)
-  assert.equal(result.pump, null)
-  assert.deepEqual(result.pools, [pool])
-  assert.equal((await both).unavailable, true)
+  const result=await lookup
+  assert.equal(result.found,false)
+  assert.equal(result.partial,true)
+  assert.equal(result.unavailable,true)
+  assert.deepEqual(result.pools,[])
 })
 
-test('historical pairs survive a restart without claiming current liquidity',async t=>{
-  const dir=mkdtempDisposableSync(join(tmpdir(),'memaq-feed-'))
-  t.after(()=>dir.remove())
+test('native pairs survive a restart while legacy standalone pools and SOL launches stay out of the feed',async t=>{
+  using dir=mkdtempDisposableSync(join(tmpdir(),'memaq-feed-'))
   const filename=join(dir.path,'history.sqlite')
-  const api=await open(t,{filename,list:()=>({pools:[{...pool,name:'Test',symbol:'T'}],partial:false})})
-  await api.index()
+  const api=await open(t,{filename,inspect:()=>({...match(),complete:true,pool})})
+  assert.deepEqual((await api.register()).pools,[pool])
   await api.close()
-  const fresh=await open(t,{filename})
+  const {DatabaseSync}=await import('node:sqlite')
+  const db=new DatabaseSync(filename)
+  const old=db.prepare('INSERT INTO history(quote,token,name,seen) VALUES(?,?,?,?)')
+  old.run(mint,keys[0],'Legacy pool',1)
+  old.run('',keys[1],'SOL launch',1)
+  db.close()
+  const fresh=await open(t,{filename,inspect:offline})
   assert.deepEqual((await fresh.index()).pools,[])
-  const {coins}= (await fresh.request('history')).data
+  const {coins}=(await fresh.request('history')).data
   assert.equal(coins.length,1)
-  assert.equal(coins[0].name,'Test')
+  assert.equal(coins[0].mint,token)
   assert.equal(coins[0].paired,1)
   assert.equal(coins[0].launched,0)
 })
@@ -282,22 +272,36 @@ test('only confirmed new Pump creates with prior intent enter the launch feed',a
   let n=BigInt('0x'+buf.toString('hex')),data=''
   while(n){data=alphabet[Number(n%58n)]+data;n/=58n}
   const ix={programId:'6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P',accounts:[token],data}
-  const tx={slot:99,meta:{err:null},transaction:{message:{accountKeys:[{pubkey:token,signer:true}],instructions:[ix]}}}
-  const api=await open(t,{mint:'',chain:method=>method==='getSlot'?100:structuredClone(tx)})
-  const launch=(char,code)=>api.request('launch?signature='+char.repeat(88),post({token}),code)
+  const tx={slot:99,meta:{err:null},transaction:{signatures:[],message:{accountKeys:[{pubkey:creator,signer:true},{pubkey:token,signer:true}],instructions:[ix]}}}
+  const api=await open(t,{inspect:match,chain:(method,params)=>{
+    if(method==='getSlot')return 100
+    tx.transaction.signatures[0]=params[0]
+    return structuredClone(tx)
+  }})
+  const launch=(char,code)=>api.request('launch?mint='+mint+'&signature='+char.repeat(88),post({token}),code)
   await launch('a',400)
-  await api.request('intent',post({token}))
+  await api.request('intent',post({token}),409)
+  await api.request('intent?mint='+creator,post({token}),409)
+  await api.request('intent?mint='+mint,post({token}))
   await launch('b',409)
   tx.slot=101;tx.meta.err='failed'
   await launch('c',409)
   tx.meta.err=null
-  await launch('d',200)
-  await launch('d',200)
+  await launch('d',409) // missing quote / SOL
+  ix.accounts=[token,...Array(15).fill(creator),creator]
+  await launch('e',409) // unrelated quote
+  assert.equal((await api.request('history')).data.coins.length,0)
+  assert.equal((await api.request('rewards')).data.freeRemaining,100)
+  ix.accounts[16]=mint
+  await launch('f',200)
+  await launch('f',200)
   const {coins}=(await api.request('history')).data
   assert.equal(coins.length,1)
   assert.equal(coins[0].name,'Cat')
-  assert.equal(coins[0].paired,0)
+  assert.equal(coins[0].paired,1)
   assert.equal(coins[0].launched,1)
+  assert.equal((await api.index()).launches[0].symbol,'C')
+  assert.equal((await api.request('rewards')).data.freeRemaining,99)
 })
 
 test('CA edits require the password, reject stale writes and survive restart',async t=>{
@@ -358,9 +362,9 @@ test('pending launch survives a restart and appears in the feed only after indep
   t.after(()=>dir.remove())
   const filename=join(dir.path,'retry.sqlite')
   const api=await open(t,{filename,chain:method=>method==='getSlot'?100:null})
-  await api.request('intent',post({token}))
+  await api.request('intent?mint='+mint,post({token}))
   const signature='8'.repeat(88)
-  await api.request('launch?signature='+signature,post({token}),409)
+  await api.request('launch?mint='+mint+'&signature='+signature,post({token}),409)
   assert.equal((await api.request('history')).data.coins.length,0)
   await api.close()
   const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
@@ -368,8 +372,8 @@ test('pending launch survives a restart and appears in the feed only after indep
   let n=BigInt('0x'+bytes.toString('hex')),data=''
   while(n){data=alphabet[Number(n%58n)]+data;n/=58n}
   const ix={programId:'6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P',accounts:[token,...Array(15).fill(creator),mint],data}
-  const tx={slot:101,meta:{err:null},transaction:{message:{accountKeys:[{pubkey:token,signer:true}],instructions:[ix]}}}
-  const server=createRegistry({mint,filename,inspect:match,chain:()=>tx,background:true,list:empty})
+  const tx={slot:101,meta:{err:null},transaction:{signatures:[signature],message:{accountKeys:[{pubkey:creator,signer:true},{pubkey:token,signer:true}],instructions:[ix]}}}
+  const server=createRegistry({mint,filename,inspect:match,chain:()=>tx,background:true})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>server[Symbol.asyncDispose]())
@@ -387,25 +391,13 @@ test('pending launch survives a restart and appears in the feed only after indep
   assert.fail('Recovery timed out')
 })
 
-test('pool review never lists a coin without funded on-chain reserves',async t=>{
-  const api=await open(t)
-  await api.request('watch-pool?mint='+mint,post({token}),202)
-  await api.request('watch-pool?mint='+token,post({token}),409)
+test('no standalone pool watch, arbitrary venue or token/SOL listing can bypass the Pump curve',async t=>{
+  const api=await open(t,{inspect:()=>({matched:false,pool})})
+  await api.request('watch-pool?mint='+mint,post({token}),404)
+  await api.register('So11111111111111111111111111111111111111112',400)
+  const d=await api.register()
+  assert.equal(d.registered,false)
+  assert.equal(d.found,false)
+  assert.deepEqual(d.pools,[])
   assert.deepEqual((await api.request('history')).data.coins,[])
-  const {DatabaseSync}=await import('node:sqlite')
-  const {poolWatch}=await import('./pool-watch.mjs')
-  using dir=mkdtempDisposableSync(join(tmpdir(),'memaq-watch-'))
-  const path=join(dir.path,'db')
-  const first=new DatabaseSync(path)
-  poolWatch(first,offline).add(mint,token)
-  first.close()
-  const db=new DatabaseSync(path)
-  t.after(()=>db.close())
-  const pairs=[]
-  const feed={pairs:rows=>pairs.push(...rows)}
-  for(const result of [null,{...pool,tokenReserve:0},pool,pool]){
-    db.exec('UPDATE pool_watch SET due=0')
-    await poolWatch(db,async()=>result).tick(mint,feed)
-    assert.equal(pairs.length,result===pool?1:0)
-  }
 })

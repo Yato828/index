@@ -70,16 +70,28 @@ export function history(db,mint){
   db.exec(`CREATE TABLE IF NOT EXISTS history(
     quote TEXT NOT NULL,token TEXT NOT NULL,name TEXT,symbol TEXT,icon TEXT,
     seen INTEGER NOT NULL,checked INTEGER DEFAULT 0,PRIMARY KEY(quote,token)) STRICT;
-    CREATE TABLE IF NOT EXISTS intents(token TEXT PRIMARY KEY,slot INTEGER,expires INTEGER) STRICT;
+    CREATE TABLE IF NOT EXISTS intents(token TEXT PRIMARY KEY,slot INTEGER,expires INTEGER,quote TEXT) STRICT;
     INSERT OR IGNORE INTO history(quote,token,seen) SELECT mint,token,observed FROM launches;`)
+  // Only a submitted signature can bind a pre-upgrade intent to its original
+  // quote. Never reassign a pending launch to the latest admin address.
+  if(!db.prepare("PRAGMA table_info(intents)").all().some(c=>c.name==='quote')){
+    db.exec('ALTER TABLE intents ADD COLUMN quote TEXT')
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='submitted'").get()){
+      db.exec(`UPDATE intents SET quote=(SELECT min(quote) FROM submitted WHERE submitted.token=intents.token
+        HAVING count(DISTINCT quote)=1)`)
+    }
+  }
   const insert=db.prepare(`INSERT INTO history(quote,token,name,symbol,seen) VALUES(?,?,?,?,?)
     ON CONFLICT(quote,token) DO UPDATE SET name=coalesce(history.name,excluded.name),
     symbol=coalesce(history.symbol,excluded.symbol)`)
   const store=(quote,row)=>insert.run(quote,row.token,row.name||null,row.symbol||null,Date.now())
-  const pending=db.prepare('SELECT slot FROM intents WHERE token=? AND expires>?')
+  const pending=db.prepare('SELECT slot FROM intents WHERE token=? AND quote=? AND expires>?')
+  // Legacy independent pool observations are retained in storage, but are
+  // never displayed as native Pump launches. Only launches contains proof.
   const get=db.prepare(`SELECT token AS mint,max(name) AS name,max(symbol) AS symbol,max(icon) AS icon,
     max(quote='') AS launched,max(quote!='') AS paired,max(seen) AS seen
-    FROM history WHERE quote IN ('',?) AND token>? GROUP BY token ORDER BY token LIMIT 101`)
+    FROM history WHERE quote IN ('',?) AND token>? AND token IN
+      (SELECT token FROM launches WHERE mint=?) GROUP BY token ORDER BY token LIMIT 101`)
   const enrich=db.prepare('UPDATE history SET name=coalesce(name,?),symbol=coalesce(symbol,?),icon=coalesce(?,icon) WHERE token=?')
   let busy=false
   async function metadata(){
@@ -87,7 +99,8 @@ export function history(db,mint){
     busy=true
     try{
       const tokens=db.prepare(`SELECT DISTINCT token FROM history WHERE quote IN ('',?)
-        AND checked<? AND (icon IS NULL OR name IS NULL) ORDER BY checked LIMIT 40`).all(mint,Date.now()-60000).map(r=>r.token)
+        AND token IN (SELECT token FROM launches WHERE mint=?)
+        AND checked<? AND (icon IS NULL OR name IS NULL) ORDER BY checked LIMIT 40`).all(mint,mint,Date.now()-60000).map(r=>r.token)
       if(!tokens.length)return
       const mark=db.prepare('UPDATE history SET checked=? WHERE token=?')
       for(const token of tokens)mark.run(Date.now(),token)
@@ -105,21 +118,24 @@ export function history(db,mint){
     }catch{}finally{busy=false}
   }
   return {
+    mint,
     pairs(rows){if(mint)for(const row of rows)store(mint,row)},
     intent(token,slot){
       db.prepare('DELETE FROM intents WHERE expires<=?').run(Date.now())
-      db.prepare('INSERT OR IGNORE INTO intents VALUES(?,?,?)').run(token,slot,Date.now()+86400000)
+      db.prepare('INSERT OR IGNORE INTO intents VALUES(?,?,?,?)').run(token,slot,Date.now()+86400000,mint)
+      return !!pending.get(token,mint,Date.now())
     },
-    slot:token=>pending.get(token,Date.now())?.slot,
-    launched:token=>!!db.prepare("SELECT 1 FROM history WHERE quote='' AND token=?").get(token),
+    slot:token=>pending.get(token,mint,Date.now())?.slot,
+    launched:token=>!!db.prepare("SELECT 1 FROM history JOIN launches USING(token) WHERE quote='' AND token=? AND mint=?").get(token,mint),
     launch(token,info){
+      if(!mint||info.quote!==mint)throw Error('Unexpected launch quote')
       store('',{token,...info})
       if(info.icon)enrich.run(info.name,info.symbol,info.icon,token)
       if(info.quote&&info.quote===mint)store(mint,{token,...info})
       db.prepare('DELETE FROM intents WHERE token=?').run(token)
     },
     page(after){
-      const rows=get.all(mint,after)
+      const rows=get.all(mint,after,mint)
       const coins=rows.slice(0,100)
       return {coins,next:rows.length>100?coins.at(-1).mint:null}
     },

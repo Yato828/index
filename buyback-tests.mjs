@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {generateKeyPairSync,sign} from 'node:crypto'
 import {prepareBuyback,buybackAccounts,validateSwap,buybackLink,jupiterProgram} from './site/buyback.mjs'
-import {solana} from './site/cpmm-bundle.js?v=3'
+import {solana} from './site/solana-bundle.js?v=3'
 
 const {PublicKey,SystemProgram,VersionedTransaction,TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,encodeSignature}=solana
 const {publicKey,privateKey}=generateKeyPairSync('ed25519')

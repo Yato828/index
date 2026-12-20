@@ -1,4 +1,4 @@
-import {config,request} from './registry.mjs?v=10'
+import {config,request} from './registry.mjs?v=11'
 export const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
   if(text)n.textContent=text

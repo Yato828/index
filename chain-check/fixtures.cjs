@@ -1,7 +1,7 @@
 // Read-only mainnet snapshot. This process has no wallet or submit path.
 const {PublicKey,Keypair}=require('@solana/web3.js')
-const {PUMP_SDK,QUOTE_CONTROL_PDA,bondingCurvePda}=require('../Index/v4/node_modules/@pump-fun/pump-sdk')
-const ray=require('../pool-sdk/node_modules/@raydium-io/raydium-sdk-v2')
+const {PUMP_SDK,QUOTE_CONTROL_PDA,bondingCurvePda,canonicalPumpPoolPdaWithQuote,PUMP_AMM_PROGRAM_ID}=require('../Index/v4/node_modules/@pump-fun/pump-sdk')
+const {NATIVE_MINT}=require('../pool-sdk/node_modules/@solana/spl-token')
 const {writeFileSync}=require('node:fs')
 const {join}=require('node:path')
 async function read(keys){
@@ -17,12 +17,13 @@ async function run(){
   const creator=Keypair.generate().publicKey
   const ix=await PUMP_SDK.createV2Instruction({user:creator,creator,mint:Keypair.generate().publicKey,name:'Test',symbol:'TEST',uri:'https://example.org/a',mayhemMode:false,holderReward:false})
   const quote=new PublicKey('4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump')
-  const program=ray.CREATE_CPMM_POOL_PROGRAM
-  const keys=[...[1,4,9,10,11,14,15].map(i=>ix.keys[i].pubkey),QUOTE_CONTROL_PDA,quote,bondingCurvePda(quote),program,ray.getCpmmPdaAmmConfigId(program,0).publicKey,ray.CREATE_CPMM_POOL_FEE_ACC]
-  const pool='5NxFCL8AWzt6qsatzaW1c2Z1AkTaJLp3hfVGajeeSqZk'
+  const keys=[...[1,4,9,10,11,14,15].map(i=>ix.keys[i].pubkey),QUOTE_CONTROL_PDA,quote,bondingCurvePda(quote)]
+  const pool=canonicalPumpPoolPdaWithQuote(quote,NATIVE_MINT)
   const [state]=await read([pool])
-  const bytes=Buffer.from(state.data[0],'base64')
-  keys.push(pool,...[139,171].map(offset=>new PublicKey(bytes.subarray(offset,offset+32))))
+  if(!state||state.executable||state.owner!==String(PUMP_AMM_PROGRAM_ID))throw Error('Expected a canonical PumpSwap account')
+  const market=PUMP_SDK.offlinePumpAmmProgram.coder.accounts.decode('pool',Buffer.from(state.data[0],'base64'))
+  if(!market.baseMint.equals(quote)||!market.quoteMint.equals(NATIVE_MINT))throw Error('Expected the PumpSwap SOL quote market')
+  keys.push(pool,market.poolBaseTokenAccount,market.poolQuoteTokenAccount)
   const accounts=await read(keys)
   const data={}
   for(const [i,row] of accounts.entries()){

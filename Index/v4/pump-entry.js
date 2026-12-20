@@ -3,9 +3,9 @@ import {submit} from '../../transaction.mjs'
 import './polyfill.js'
 import {PUMP_SDK,OnlinePumpSdk,bondingCurvePda,isLegacyQuoteMint,PUMP_PROGRAM_ID,
   canonicalPumpPoolPdaWithQuote,ammCreatorVaultPda,AMM_GLOBAL_PDA,PUMP_AMM_PROGRAM_ID,
-  PUMP_AMM_EVENT_AUTHORITY_PDA} from '@pump-fun/pump-sdk'
+  PUMP_AMM_EVENT_AUTHORITY_PDA,pumpPoolAuthorityPda,CANONICAL_POOL_INDEX} from '@pump-fun/pump-sdk'
 import {NATIVE_MINT,TOKEN_PROGRAM_ID,getAssociatedTokenAddressSync,createAssociatedTokenAccountInstruction,
-  createCloseAccountInstruction} from '@solana/spl-token'
+  createCloseAccountInstruction,TOKEN_2022_PROGRAM_ID,unpackAccount,unpackMint} from '@solana/spl-token'
 import {Connection,PublicKey,Transaction,Keypair,PACKET_DATA_SIZE,SIGNATURE_LENGTH_IN_BYTES} from '@solana/web3.js'
 
 // PublicNode supports browser HTTP RPC from GitHub Pages.
@@ -46,6 +46,93 @@ export async function inspectPair(mint,quoteMint){
   }
 }
 
+function readMint(address,info){
+  if(!info||info.executable||![TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID].some(p=>p.equals(info.owner)))return
+  const mint=unpackMint(address,info,info.owner)
+  if(mint.isInitialized)return {...mint,program:info.owner}
+}
+
+function readVault(address,info,mint,pool){
+  if(!info||info.executable||!mint.program.equals(info.owner))return
+  const vault=unpackAccount(address,info,mint.program)
+  if(vault.isInitialized&&!vault.isFrozen&&vault.mint.equals(mint.address)&&vault.owner.equals(pool))return vault.amount
+}
+
+// Read the AMM and both canonical ATAs at the same slot. The SDK uses
+// different quote balances for liquidity and pricing on v2 pools.
+function verifiedPool({base,quote,keys},[info,baseInfo,quoteInfo]){
+  const [pool,baseAta,quoteAta]=keys
+  if(!info||info.executable||!info.owner.equals(PUMP_AMM_PROGRAM_ID)||info.data.length<211)return
+  const amm=PUMP_SDK.offlinePumpAmmProgram
+  // Older accounts omit trailing fields (including the two fee buckets).
+  const data=Buffer.alloc(Math.max(info.data.length,amm.account.pool.size))
+  data.set(info.data)
+  const state=amm.coder.accounts.decode('pool',data)
+  if(state.index!==CANONICAL_POOL_INDEX||!state.creator.equals(pumpPoolAuthorityPda(base.address))||
+    !state.baseMint.equals(base.address)||!state.quoteMint.equals(quote.address)||
+    !state.poolBaseTokenAccount.equals(baseAta)||!state.poolQuoteTokenAccount.equals(quoteAta))return
+  const tokens=readVault(baseAta,baseInfo,base,pool),balance=readVault(quoteAta,quoteInfo,quote,pool)
+  if(!tokens||!balance)return
+  const liquid=balance-BigInt(state.creatorFees.toString())-BigInt(state.protocolFees.toString())
+  const effective=balance+BigInt(state.virtualQuoteReserves.toString())
+  if(liquid<=0n||effective<=0n)return
+  const tokenReserve=Number(tokens)/10**base.decimals,memaqReserve=Number(liquid)/10**quote.decimals
+  const priceInMemaq=Number(effective)/10**quote.decimals/tokenReserve
+  return {venue:'PumpSwap',address:String(pool),token:String(base.address),quote:String(quote.address),
+    tokenReserve,memaqReserve,priceInMemaq}
+}
+
+// Up to one registry page. The API supplies its own mainnet RPC transport
+// without ever embedding its URL or credentials in a browser response.
+export async function inspectPairs(tokens,quoteMint,rpc){
+  const quoteKey=mintKey(quoteMint)
+  if(!tokens.length||tokens.length>100||tokens.includes(quoteMint))throw Error('Invalid registry page')
+  const bases=tokens.map(mintKey)
+  if(!rpc)await assertMainnet()
+  else if(await rpc('getGenesisHash',[])!==mainnetGenesis)throw Error('Expected Solana mainnet')
+  async function accounts(keys){
+    if(!rpc)return network.getMultipleAccountsInfo(keys)
+    const {value}=await rpc('getMultipleAccounts',[keys.map(String),{commitment:'confirmed',encoding:'base64'}])
+    if(!Array.isArray(value)||value.length!==keys.length)throw Error('Incomplete account data')
+    return value.map(a=>{
+      if(!a)return null
+      if(a.data?.[1]!=='base64')throw Error('Invalid account encoding')
+      return {...a,owner:new PublicKey(a.owner),data:Buffer.from(a.data[0],'base64')}
+    })
+  }
+  const curves=await accounts(bases.map(base=>bondingCurvePda(base)))
+  const results=curves.map((info,i)=>{
+    if(!info||info.executable||!info.owner.equals(PUMP_PROGRAM_ID))return {matched:false}
+    const curve=PUMP_SDK.decodeBondingCurve(info)
+    return {matched:curve.quoteMint.equals(quoteKey),creator:String(curve.creator),complete:curve.complete,base:bases[i]}
+  })
+  const complete=results.filter(pair=>pair.matched&&pair.complete)
+  // A completed curve is not proof of migration or funded vaults.
+  // Chunking keeps every RPC request within the 100-account limit.
+  const groups=[]
+  for(let i=0;i<complete.length;i+=33)groups.push(complete.slice(i,i+33))
+  await Promise.all(groups.map(async group=>{
+    try{
+      const [q,...assets]=await accounts([quoteKey,...group.map(r=>r.base)])
+      const quote=readMint(quoteKey,q)
+      if(!quote)throw Error('Missing quote mint')
+      const candidates=group.map((row,i)=>{
+        const base=readMint(row.base,assets[i])
+        if(!base)throw Error('Missing base mint')
+        const pool=canonicalPumpPoolPdaWithQuote(base.address,quoteKey)
+        const ata=mint=>getAssociatedTokenAddressSync(mint.address,pool,true,mint.program)
+        return {row,base,quote,keys:[pool,ata(base),ata(quote)]}
+      })
+      const snapshot=await accounts(candidates.flatMap(v=>v.keys))
+      candidates.forEach((candidate,i)=>{
+        try{candidate.row.pool=verifiedPool(candidate,snapshot.slice(3*i,3*i+3))}
+        catch{candidate.row.partial=true}
+      })
+    }catch{for(const row of group)row.partial=true}
+  }))
+  return results.map(({base,...result})=>result)
+}
+
 async function resolvePair(mint){
   const key=mintKey(mint)
   await assertMainnet()
@@ -69,16 +156,15 @@ export async function checkQuote(mint){
 export async function prepare(options){
   const {address,name,symbol,uri}=options
   const creator=new PublicKey(address)
-  // Only omission requests SOL. Never downgrade an invalid or unavailable pair.
-  const quote=Object.hasOwn(options,'quoteMint')?await resolvePair(options.quoteMint):null
-  if(!quote)await assertMainnet()
+  // A missing quote must never silently create a SOL-quoted mint.
+  const quote=await resolvePair(options.quoteMint)
   const mint=Keypair.generate()
   const instruction=await PUMP_SDK.createV2Instruction({
     mint:mint.publicKey,creator,user:creator,name,symbol,uri,mayhemMode:false,holderReward:false,
-    quoteMint:quote?.mint,quoteTokenProgram:quote?.quoteTokenProgram,pumpQuote:quote?.pumpQuote?.accounts
+    quoteMint:quote.mint,quoteTokenProgram:quote.quoteTokenProgram,pumpQuote:quote.pumpQuote?.accounts
   })
   // The first remaining create_v2 account selects the quote after 16 fixed accounts.
-  if(quote&&!instruction.keys[16]?.pubkey.equals(quote.mint))throw Error('Pump pair verification failed.')
+  if(!instruction.keys[16]?.pubkey.equals(quote.mint))throw Error('Pump pair verification failed.')
   const {blockhash,lastValidBlockHeight}=await network.getLatestBlockhash()
   const tx=new Transaction({feePayer:creator,blockhash,lastValidBlockHeight}).add(instruction)
   // A deep chain of migrated tokens can exceed the wallet's legacy packet limit.
@@ -89,11 +175,11 @@ export async function prepare(options){
   const fee=await network.getFeeForMessage(tx.compileMessage())
   if(fee.value===null)throw Error('Blockhash expired. Try again.')
   const simulation=await network.simulateTransaction(Transaction.from(tx.serialize({requireAllSignatures:false})),undefined,[creator])
-  if(simulation.value.err)throw Error(quote?'Pair simulation failed. Check the quote mint, SOL balance and token details.':'Transaction check failed. Check your SOL balance and token details.')
+  if(simulation.value.err)throw Error('Pair simulation failed. Check the quote mint, SOL balance and token details.')
   const after=simulation.value.accounts?.[0]?.lamports
   const before=await network.getBalance(creator)
   const cost=after==null?null:(before-after)/1e9
-  return {mint:mint.publicKey.toBase58(),quoteMint:quote?.mint.toBase58()??null,fee:fee.value/1e9,cost,
+  return {mint:mint.publicKey.toBase58(),quoteMint:quote.mint.toBase58(),fee:fee.value/1e9,cost,
     async send(sign,onSent){
       if(await network.getBlockHeight()>=lastValidBlockHeight-8)throw Error('Transaction expired. Please start again.')
       const signed=Transaction.from(await sign(tx))

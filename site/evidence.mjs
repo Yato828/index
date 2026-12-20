@@ -1,51 +1,59 @@
-import {discover, validMint} from './pools.mjs?v=6'
-export {validMint}
+import {validMint,pumpMint} from './pools.mjs?v=11'
+export {validMint,pumpMint}
 
-const timeout = 12000
-const inspectPump = async (token, mint) => {
-  const {inspectPair} = await import('./pump-bundle.js?v=6')
-  return inspectPair(token, mint)
-}
-async function scan(args){
-  if(!args.token)return discover({...args,signal:AbortSignal.timeout(timeout)})
-  // The Raydium index can lag behind a new pool. Verify the standard PDA directly.
-  const [api,chain]=await Promise.allSettled([
-    discover({...args,signal:AbortSignal.timeout(timeout-500)}),
-    import('./cpmm-bundle.js').then(({inspectPool})=>inspectPool(args.token,args.mint,
-      typeof window==='undefined'?process.env.SOLANA_RPC:undefined))
-  ])
-  if(api.status==='rejected'&&!chain.value)throw api.reason
-  const data=api.value||{pools:[],partial:true}
-  if(chain.value&&!data.pools.some(p=>p.address===chain.value.address))data.pools.push(chain.value)
-  return data
-}
-
-// The same rules apply on Pages and on the API. Never derive membership,
-// a creator or a fee entitlement from the caller's symbol or wallet.
-export async function evidence(mint, token, {inspect=inspectPump, search=scan}={}) {
-  if (!validMint(mint) || !validMint(token) || mint === token) throw new TypeError('Invalid pair')
+async function read(mint,tokens,{inspect,chain}={}){
   let timer
-  const expired = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(Error('Pair lookup timed out')), timeout)
+  const expired=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error('Pump lookup timed out')),12000)
   })
-  const [bond, ray] = await Promise.allSettled([
-    Promise.race([expired, Promise.resolve().then(() => inspect(token, mint))]),
-    Promise.race([expired, Promise.resolve().then(() => search({mint, token}))])
-  ])
-  clearTimeout(timer)
-  const pools = ray.value?.pools || []
-  const pump = bond.value?.matched ? {
-    token, creator:bond.value.creator, complete:bond.value.complete, observed:Date.now()
-  } : null
-  const partial = bond.status==='rejected' || ray.status==='rejected' || ray.value.partial
-  return {
-    mint, token, pump, pools, partial,
-    found: !!pump || pools.length>0,
-    unavailable: bond.status==='rejected' && ray.status==='rejected'
+  async function inspectPage(){
+    if(inspect)return Promise.all(tokens.map(token=>inspect(token,mint)))
+    const {inspectPairs}=await import('./pump-bundle.js?v=11')
+    return inspectPairs(tokens,mint,chain)
+  }
+  try{
+    const data=await Promise.race([inspectPage(),expired])
+    return data.map(({matched,creator,complete,pool,partial},i)=>{
+      const token=tokens[i]
+      const pump=matched&&validMint(creator)&&typeof complete==='boolean'?
+        {token,creator,complete,observed:Date.now()}:null
+      const funded=pump?.complete&&pool?.venue==='PumpSwap'&&pool.token===token&&pool.quote===mint&&
+        validMint(pool.address)&&pool.tokenReserve>0&&pool.memaqReserve>0
+      return {pump,pools:funded?[pool]:[],partial:!!partial}
+    })
+  }finally{clearTimeout(timer)}
+}
+
+// The configured mint is always the quote, never a base passed by a visitor.
+// Only the native bonding curve proves membership. A pool is additional evidence.
+export async function evidence(mint,token,options){
+  if(!pumpMint(mint)||!pumpMint(token)||mint===token)throw new TypeError('Invalid pair')
+  try{
+    const [result]=await read(mint,[token],options)
+    return {mint,token,...result,found:!!result.pump,unavailable:false}
+  }catch{
+    return {mint,token,pump:null,pools:[],partial:true,found:false,unavailable:true}
   }
 }
 
-export async function listPools(mint) {
-  try { return await scan({mint}) }
-  catch { return {pools:[], partial:true} }
+// Recheck the exact mints on this page. During an outage the server may show
+// last-verified curves, but no cached reserve is presented as live liquidity.
+export async function listPools(mint,rows,options){
+  if(!pumpMint(mint)||rows.length>100||rows.some(r=>!pumpMint(r.token)||r.token===mint))
+    throw new TypeError('Invalid page of Pump launches')
+  if(!rows.length)return {launches:[],pools:[],partial:false}
+  try{
+    const results=await read(mint,rows.map(r=>r.token),options)
+    const launches=results.flatMap(({pump},i)=>{
+      if(!pump)return []
+      const {name,symbol}=rows[i]
+      if(options?.chain&&name)pump.name=name
+      if(options?.chain&&symbol)pump.symbol=symbol
+      return [pump]
+    })
+    return {launches,
+      pools:results.flatMap(r=>r.pools),partial:results.some(r=>r.partial)}
+  }catch{
+    return {launches:options?.chain?rows:[],pools:[],partial:true}
+  }
 }

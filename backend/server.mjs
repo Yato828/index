@@ -1,5 +1,4 @@
 import {rewards} from './rewards.mjs'
-import {poolWatch} from './pool-watch.mjs'
 import {adminPassword,addressManager} from './admin.mjs'
 import {isIP} from 'node:net'
 import {serve} from './web.mjs'
@@ -10,7 +9,7 @@ import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {evidence, listPools, validMint} from '../site/evidence.mjs'
+import {evidence, listPools, pumpMint, validMint} from '../site/evidence.mjs'
 
 const defaults = new Set(['https://yato828.github.io','http://127.0.0.1:8789','http://localhost:8789'])
 const bad = (code, message) => Object.assign(new Error(message), {code})
@@ -29,12 +28,12 @@ async function bodyOf(req) {
   throw bad(400,'Send only the token mint')
 }
 
-export function createRegistry({rewardConfig={},mint='', filename=':memory:', inspect, search, list=listPools, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
+export function createRegistry({rewardConfig={},mint='', filename=':memory:', inspect, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
   if(publicOrigin&&(new URL(publicOrigin).origin!==publicOrigin||!publicOrigin.startsWith('https://')||publicOrigin.length>110))throw Error('Set an HTTPS PUBLIC_ORIGIN without a trailing slash')
-  if(mint && !validMint(mint)) throw Error('Invalid MEMAQ mint')
+  if(mint && !pumpMint(mint)) throw Error('Invalid MEMAQ mint')
   const db=new DatabaseSync(filename)
   // Only the fact that a Pump coin was created with this quote is durable.
-  // A Raydium pool can be drained. Re-read it instead of persisting membership.
+  // A completed curve does not prove a funded PumpSwap pool. Check its vaults on each refresh.
   db.exec(`CREATE TABLE IF NOT EXISTS launches(
     mint TEXT NOT NULL, token TEXT NOT NULL, creator TEXT NOT NULL,
     complete INTEGER NOT NULL, observed INTEGER NOT NULL, PRIMARY KEY(mint,token)) STRICT`)
@@ -42,10 +41,13 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
     ON CONFLICT(mint, token) DO UPDATE SET creator=excluded.creator,
     complete=excluded.complete, observed=excluded.observed
     WHERE excluded.observed > launches.observed`)
-  const read=db.prepare('SELECT token,creator,complete,observed FROM launches WHERE mint=? AND token>? ORDER BY token LIMIT 101')
   const media=mediaStore(db,publicOrigin)
   const program=rewards(db,chain,rewardConfig)
-  const recover=reconciler(db,chain,media,save,inspect|| (async (token,quote)=>(await import('../site/pump-bundle.js')).inspectPair(token,quote)),program.record)
+  const check=inspect|| (async (token,quote)=>{
+    const {inspectPairs}=await import('../site/pump-bundle.js')
+    return (await inspectPairs([token],quote,chain))[0]
+  })
+  const recover=reconciler(db,chain,media,save,check,program.record)
   async function verifyMint(address){
     const result=await chain('getAccountInfo',[address,{encoding:'jsonParsed',commitment:'confirmed'}])
     const account=result?.value
@@ -54,11 +56,10 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
       &&account.data?.parsed?.type==='mint'&&account.data.parsed.info?.isInitialized===true
   }
   const manager=addressManager(db,password,mint,publicOrigin?verifyMint:null)
-  const watches=poolWatch(db,async(token,quote)=>{
-    const {inspectPool}=await import('../site/cpmm-bundle.js')
-    return inspectPool(token,quote,process.env.SOLANA_RPC)
-  })
   let currentFeed=history(db,manager.mint)
+  const read=db.prepare(`SELECT l.token,l.creator,l.complete,l.observed,h.name,h.symbol
+    FROM launches l LEFT JOIN history h ON h.token=l.token AND h.quote=l.mint
+    WHERE l.mint=? AND l.token>? ORDER BY l.token LIMIT 101`)
   const cache=new Map(), limits=new Map()
   let inflight=0
   function limited(key) {
@@ -76,7 +77,7 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
     inflight++
     const entry={until:Infinity}
     entry.data=Promise.resolve().then(load).then(v=>{
-      entry.until=Date.now()+(v.partial?3000:key==='list'?60000:15000)
+      entry.until=Date.now()+(v.partial?3000:key.startsWith('list:')?60000:15000)
       return v
     }).catch(err=>{cache.delete(key);throw err}).finally(()=>inflight--)
     if(cache.size>=512)cache.delete(cache.keys().next().value)
@@ -145,12 +146,15 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
         return reply(200,{mint,...feed.page(after)})
       }
       if(route==='POST /api/intent'||route==='POST /api/launch'){
+        if(!mint)throw bad(503,'MEMAQ mint pending')
         const token=await bodyOf(req)
-        if(!validMint(token)||token===mint)throw bad(400,'Invalid mint')
+        if(url.searchParams.get('mint')!==mint||manager.mint!==mint)throw bad(409,'Quote mint changed')
+        if(!pumpMint(token)||token===mint)throw bad(400,'Invalid mint')
         if(route==='POST /api/intent'){
           const slot=await cached('slot:'+Math.floor(Date.now()/1000),()=>chain('getSlot',[{commitment:'confirmed'}]))
           if(!Number.isSafeInteger(slot))throw bad(503,'No slot')
-          feed.intent(token,slot)
+          if(manager.mint!==mint)throw bad(409,'Quote mint changed')
+          if(!feed.intent(token,slot))throw bad(409,'Intent belongs to another quote')
           return reply(200,{mint,token})
         }
         if(feed.launched(token))return reply(200,{mint,token,registered:true})
@@ -160,34 +164,33 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
         if(!await recover.submit(feed,token,signature,mint))throw bad(409,'Launch not verified')
         return reply(200,{mint,token,registered:true})
       }
-      if(!['GET /api/index','GET /api/pair','POST /api/register','POST /api/watch-pool'].includes(route))throw bad(404,'Unknown route')
+      if(!['GET /api/index','GET /api/pair','POST /api/register'].includes(route))throw bad(404,'Unknown route')
       if(!mint)throw bad(503,'MEMAQ mint pending')
       if(url.searchParams.get('mint')!==mint)throw bad(409,'Quote mint changed')
       if(route==='GET /api/index'){
         const cursor=url.searchParams.get('after')||''
         if(cursor && !validMint(cursor))throw bad(400,'Invalid cursor')
         const rows=read.all(mint,cursor)
-        const launches=rows.slice(0,100).map(row=>({...row,complete:!!row.complete}))
-        const ray=cursor?{pools:[],partial:false}:await cached('list',()=>list(mint))
-        feed.pairs(ray.pools)
-        return reply(200,{mint, launches, ...ray, next:rows.length>100?launches.at(-1).token:null})
+        const launches=rows.slice(0,100).map(({name,symbol,...row})=>({...row,complete:!!row.complete,
+          ...(symbol?{symbol}:{}),...(name?{name}:{})}))
+        const key='list:'+mint+':'+launches.map(r=>r.token+'@'+r.observed).join(',')
+        const page=await cached(key,()=>listPools(mint,launches,{chain,inspect}))
+        if(manager.mint!==mint)throw bad(409,'Quote mint changed')
+        return reply(200,{mint,...page,next:rows.length>100?launches.at(-1).token:null})
       }
       const write=req.method==='POST'
       const token=write?await bodyOf(req):url.searchParams.get('token')
-      if(!validMint(token)||token===mint)throw bad(400,'Invalid pair')
+      if(!pumpMint(token)||token===mint)throw bad(400,'Invalid pair')
       if(mint!==manager.mint)throw bad(409,'Quote mint changed')
-      if(route==='POST /api/watch-pool'){
-        if(!watches.add(mint,token))throw bad(503,'Pool checks busy')
-        return reply(202,{mint,token})
-      }
-      if(write&&url.searchParams.get('fresh')==='1'&&Number.isFinite(cache.get(token)?.until))cache.delete(token)
-      const result=await cached(token,()=>evidence(mint,token,{inspect,search}))
-      if(result.unavailable)throw bad(503,'Pair sources unavailable')
-      feed.pairs(result.pump?[result.pump,...result.pools]:result.pools)
-      if(write&&result.pools.length)cache.delete('list')
+      const key='pair:'+mint+':'+token
+      if(write&&url.searchParams.get('fresh')==='1'&&Number.isFinite(cache.get(key)?.until))cache.delete(key)
+      const result=await cached(key,()=>evidence(mint,token,{inspect,chain}))
+      if(manager.mint!==mint)throw bad(409,'Quote mint changed')
+      if(result.unavailable)throw bad(503,'Pump verification unavailable')
       if(write && result.pump){
         const {creator,complete,observed}=result.pump
         save.run(mint,token,creator,Number(complete),observed)
+        feed.pairs([result.pump])
       }
       return reply(200,{...result,registered:write && !!result.pump})
     } catch(err) {
@@ -197,18 +200,9 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
   })
   const tasks=[]
   if(background){
-    tasks.push(setInterval(()=>watches.tick(manager.mint,currentFeed),5000))
     tasks.push(setInterval(()=>recover.tick(currentFeed),5000))
     tasks.push(setInterval(()=>program.reconcile(()=>manager.mint).catch(()=>console.warn('Receipt verification unavailable')),15000))
-    tasks.push(setInterval(async()=>{
-      const mint=manager.mint,feed=currentFeed
-      if(!mint)return feed.metadata()
-      try{
-        const data=await cached('list',()=>list(mint))
-        feed.pairs(data.pools)
-      }catch{console.warn('Pair refresh deferred')}
-      await feed.metadata()
-    },60000))
+    tasks.push(setInterval(()=>currentFeed.metadata(),60000))
     for(const timer of tasks)timer.unref()
   }
   server.on('close',()=>{for(const timer of tasks)clearInterval(timer);db.close()})

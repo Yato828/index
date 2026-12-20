@@ -120,7 +120,7 @@ async function run(){
     assert.equal(await page.locator('#detail .entry').count(),1)
     await checkSizes('ledger')
     await page.click('.notes a')
-    await page.waitForSelector('#docs h2:has-text("Creator payouts")')
+    await page.waitForSelector('#docs h2:has-text("Half for you")')
     assert.match(await page.textContent('#docs'),/30%/)
     await page.click('#docs [data-launch]')
     await page.waitForSelector('#launch [data-reward-slots]:has-text("98 of 100")')

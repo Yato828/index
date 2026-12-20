@@ -106,15 +106,21 @@ test('prepare creates and simulates a single Pump instruction for each launch ro
     }
   }
   const {prepare}=await import('../../site/pump-bundle.js')
-  for(const route of ['SOL','Pump curve','PumpSwap']){
+  await t.test('Missing or SOL quote stops before simulation',async()=>{
+    const options={address:creator.toBase58(),name:'Example',symbol:'TEST',uri:'ipfs://example'}
+    await assert.rejects(prepare(options),/mint/)
+    await assert.rejects(prepare({...options,quoteMint:NATIVE_MINT.toBase58()}),/mint/)
+    assert.equal(simulation,undefined)
+  })
+  for(const route of ['Pump curve','PumpSwap']){
     await t.test(route,async ()=>{
-      const custom=route!=='SOL',migrated=route==='PumpSwap'
-      accounts=custom?fixtures(migrated):new Map()
+      const migrated=route==='PumpSwap'
+      accounts=fixtures(migrated)
       simulation=feeMessage=undefined
       const options={address:creator.toBase58(),name:'Example',symbol:'TEST',uri:'ipfs://example'}
-      if(custom)options.quoteMint=quote.toBase58()
+      options.quoteMint=quote.toBase58()
       const launch=await prepare(options)
-      assert.equal(launch.quoteMint,options.quoteMint??null)
+      assert.equal(launch.quoteMint,options.quoteMint)
       assert.equal(launch.fee,0.00001)
       assert.equal(launch.cost,0.01)
       assert.ok(simulation.serializeMessage().equals(feeMessage))
@@ -127,13 +133,13 @@ test('prepare creates and simulates a single Pump instruction for each launch ro
       assert.ok(instruction.keys[0].pubkey.equals(mint))
       assert.ok(instruction.keys[2].pubkey.equals(bondingCurvePda(mint)))
       assert.ok(instruction.keys[5].pubkey.equals(creator))
-      const expected=custom?[
+      const expected=[
         quote,getAssociatedTokenAddressSync(quote,bondingCurvePda(mint),true,TOKEN_2022_PROGRAM_ID),
         TOKEN_2022_PROGRAM_ID,QUOTE_CONTROL_PDA,bondingCurvePda(quote),
         ...(migrated?[pool,baseVault,quoteVault]:[])
-      ]:[]
+      ]
       assert.deepEqual(instruction.keys.slice(16).map(k=>k.pubkey.toBase58()),expected.map(k=>k.toBase58()))
-      if(custom)assert.equal(instruction.keys[17].isWritable,true)
+      assert.equal(instruction.keys[17].isWritable,true)
       // Return the unchanged, unsigned bytes to exercise the signature guard.
       let walletCalled=false
       await assert.rejects(launch.send(tx=>{

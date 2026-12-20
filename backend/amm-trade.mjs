@@ -1,6 +1,6 @@
 // Pump SDK 4.3.1, swap/pda.ts and idl/pump_amm.json. Only migrated,
 // token-quoted canonical pools are eligible. No extra RPC is needed.
-import {solana} from '../site/cpmm-bundle.js?v=3'
+import {solana} from '../site/solana-bundle.js?v=3'
 const {PublicKey,decodeSignature,encodeSignature}=solana
 const pump=new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P')
 const amm=new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')

@@ -51,9 +51,9 @@ const quote='4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump'
   await p.fill('[name=symbol]','TEST')
   await p.setInputFiles('[name=image]',{name:'logo.webp',mimeType:'image/webp',buffer:require('node:fs').readFileSync('site/tokens/wif.webp')})
   await p.click('#submit-launch')
-  await p.locator('.asset-option').first().click()
+  await p.waitForSelector('#quote-mint:visible')
   assert.ok(await p.isHidden('#manual'))
-  await p.selectOption('#quote','memaq')
+  assert.match(await p.textContent('#quote'),/MEMAQ/)
   await p.click('#submit-launch')
   await p.click('#wallet-list button')
   try{

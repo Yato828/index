@@ -6,71 +6,73 @@
   const bytes=s=>new TextEncoder().encode(s).length
   const uriOK=s=>/^(https:\/\/[^/\s]+\/[^\s]+|ipfs:\/\/[A-Za-z0-9]+(?:\/[^\s]*)?)$/.test(s)
   let phase=0,art,prepared=false,upload=false,published='',busy=false
-  let members=[],options=[],suggestions=[],revision=0,timer
-  const query=$('#asset-query')
-  const quote=$('#quote'),custom=quote.querySelector('[value=memaq]')
-  const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint')
-  const registry=import('./registry.mjs?v=9')
-  const historyModule=import('./history.mjs?v=9')
+  const quoteNote=$('#quote-note'),quoteLink=$('#quote-mint'),retry=$('#check-quote')
+  const registry=import('./registry.mjs?v=11')
+  const historyModule=import('./history.mjs?v=10')
+  const pump=()=>import('./pump-bundle.js?v=11')
   let eligible=null,quoteVersion=0
+
+  function availability(message,canRetry){
+    eligible=null
+    quoteNote.textContent=message
+    quoteLink.hidden=true
+    retry.hidden=!canRetry
+    if(phase===1)submit.disabled=true
+  }
   registry.then(async({settings,followMint})=>{
     let prior
     followMint((await settings()).api,mint=>{
       if((prior!==undefined&&prior!==mint)||(eligible&&eligible.ca!==mint)){
-        eligible=null
-        custom.disabled=true
         quoteVersion++
-        if(!busy&&!prepared)checkOptions()
+        if(!prepared){
+          availability('The official mint changed. Check the new pair before signing.',true)
+          if(!busy&&phase===1)checkOptions()
+        }
+        window.dispatchEvent(new Event('mint-changed'))
       }
       prior=mint
     })
   }).catch(()=>{})
-  function quoteDetails(){
-    if(!eligible)return
-    const memaq=quote.value==='memaq'
-    quoteLink.hidden=!memaq
-    quoteNote.textContent=memaq
-      ? 'Native Pump pair. Creator fees accrue in $MEMAQ. '+(eligible.api?'The public mint is submitted for listing after confirmation.':'The pair check is saved in this browser.')
-      : 'This launch trades against SOL. A separate funded pool is needed to join MEMAQ.'
+  async function verifyPump(ca){
+    const {checkQuote}=await pump()
+    const info=await checkQuote(ca)
+    if(info?.ready!==true||info.mint!==ca)throw Error('Unsupported quote')
   }
-  quote.onchange=quoteDetails
   async function checkOptions(){
+    if(busy||prepared)return
     const version=++quoteVersion
-    const wasSelected=quote.value==='memaq'
-    eligible=null
-    custom.disabled=true
-    quoteLink.hidden=true
-    quoteNote.textContent='Checking $MEMAQ availability…'
+    availability('Checking the official $MEMAQ mint…',false)
     try{
       const cfg=await (await registry).config()
       if(version!==quoteVersion)return
-      if(!cfg.ca){
-        quoteNote.textContent='SOL launches are available. The official $MEMAQ mint is pending.'
-        return
-      }
-      const {checkQuote}=await import('./pump-bundle.js?v=7')
-      const info=await checkQuote(cfg.ca)
+      if(!cfg.ca)return availability('Launches are closed while the official $MEMAQ mint is pending. You can still preview your pair.',true)
+      if(!cfg.api)return availability('The MEMAQ launch registry is offline. Signing is unavailable.',true)
+      quoteNote.textContent='Checking the $MEMAQ pair on Pump…'
+      await verifyPump(cfg.ca)
       if(version!==quoteVersion||busy||prepared)return
-      if(!info.ready||info.mint!==cfg.ca)throw Error()
       eligible=cfg
-      custom.disabled=false
+      quoteNote.textContent='Check the $MEMAQ address before signing. This pair is permanent.'
       quoteLink.href='https://solscan.io/token/'+cfg.ca
-      quoteLink.textContent='$MEMAQ · '+cfg.ca+' ↗'
-      quoteDetails()
+      quoteLink.textContent=cfg.ca+' ↗'
+      quoteLink.hidden=false
+      if(phase===1)submit.disabled=false
     }catch{
-      if(version===quoteVersion)quoteNote.textContent='Pump eligibility could not be verified. $MEMAQ launches are disabled.'
-    }finally{
-      if(version===quoteVersion&&wasSelected&&!eligible)quoteNote.textContent+=' Select SOL explicitly to change your pair.'
+      if(version===quoteVersion)availability('We couldn’t verify the official pair on Pump. Signing is unavailable.',true)
     }
   }
+  retry.onclick=checkOptions
   async function assertQuote(cfg){
-    if(!cfg){
-      if(quote.value!=='sol')throw Error('Choose a supported trading pair.')
-      return
+    try{
+      const current=await (await registry).config()
+      if(!cfg?.api||!cfg.ca||eligible!==cfg||current.ca!==cfg.ca||current.api!==cfg.api)
+        throw Error('Pair settings changed')
+      await verifyPump(cfg.ca)
+      if(eligible!==cfg)throw Error('Pair settings changed')
+    }catch{
+      const message='Pair settings changed or the $MEMAQ pair could not be verified. Check again before signing.'
+      availability(message,true)
+      throw Error(message)
     }
-    const current=await (await registry).config()
-    if(quote.value!=='memaq'||current.ca!==cfg.ca||current.api!==cfg.api)
-      throw Error('Pair settings changed. Reload and review the quote mint.')
   }
   async function afterLaunch(cfg,token,notice){
     notice.textContent='Checking the new Pump pair…'
@@ -80,28 +82,13 @@
       if(now.ca!==cfg.ca||now.api!==cfg.api)throw Error()
       const checked=await checkPair(cfg,token,true)
       if(!checked.pump)throw Error()
-      notice.textContent=checked.registered?'Pump launch registered with MEMAQ.':
-        checked.stored?'Pump pair verified and saved in this browser.':'Pump pair verified for this session.'
+      notice.textContent=checked.registered?'Pump launch registered with MEMAQ.':'Pump pair verified.'
     }catch{
-      notice.textContent='Token confirmed. Pair check pending. Use the link above to verify it without relaunching.'
+      notice.textContent='Token confirmed. Pair check pending. Check the pairs board without relaunching.'
     }
   }
-  const addressLabel=m=>m.slice(0,6)+'…'+m.slice(-6)
-  const catMints=['7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr','MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5','WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk']
-  const examples=[
-    {symbol:'PNUT',mint:'2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump'},
-    {symbol:'MOODENG',mint:'ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY'},
-    {symbol:'CHILLGUY',mint:'Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump'},
-    {symbol:'PIPPIN',mint:'Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump'},
-    {symbol:'BONK',mint:'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'}
-  ]
-  const list=fetch('tokens/coins.json').then(r=>r.ok?r.json():[]).catch(()=>[])
-  const icons=new Map(examples.map(v=>[v.mint,(v.symbol==='BONK'?'tokens/':'icons/')+v.symbol.toLowerCase()+'.webp']))
-  list.then(rows=>rows.forEach(v=>{
-    if(/^(icons|tokens)\/[a-z0-9-]+\.webp$/.test(v.icon))icons.set(v.mint,v.icon)
-  }))
   const map=$('.map')
-  // The short arc and the bright leading dot orbit at different speeds from the coins.
+  // Two quiet trails orbit the preview of the exact launch pair.
   const paths=map.querySelector('svg')
   for(const [r,period,offset] of [[144,16,70],[240,26,-150]]){
     const ring=document.createElementNS(paths.namespaceURI,'g')
@@ -145,13 +132,15 @@
     const wasText=!!$('#center-token strong').textContent
     field('name').closest('label').classList.toggle('complete',!!value('name')&&bytes(value('name'))<=32)
     field('symbol').closest('label').classList.toggle('complete',/^[A-Z0-9]{1,13}$/.test(ticker))
-    $('#project-name').textContent=value('name')||'Your token'
+    $('#project-name').textContent=value('name')||'Your coin'
     $('#project-symbol').textContent='$'+(ticker||'TICKER')
+    $('#quote').textContent=(ticker?'$'+ticker:'Your coin')+' / $MEMAQ'
     const photo=$('#center-token img')
-    photo.hidden=!!ticker&&!art
-    photo.classList.toggle('photo',!!art)
-    if(photo.getAttribute('src')!==(art||'avatar.png?v=3'))photo.src=art||'avatar.png?v=3'
-    $('#center-token strong').textContent=art||!ticker?'':'$'+ticker
+    photo.hidden=!art
+    if(art)photo.src=art
+    else photo.removeAttribute('src')
+    // Keep the full ticker in the label. Truncating it on the coin can suggest a different pair.
+    $('#center-token strong').textContent=art?'':(ticker.length>4?ticker[0]:'$'+ticker)
     if(wasText!==!!$('#center-token strong').textContent)pop($('#center-token'))
   }
   function artwork(){
@@ -169,7 +158,6 @@
   field('image').onchange=artwork
   $('#remove-image').onclick=()=>{field('image').value='';artwork()}
   form.oninput=e=>{
-    if(e.target===query)return
     if(phase===0){
       published=''
       if(e.target===field('symbol'))e.target.value=e.target.value.replace(/^\$/,'').toUpperCase()
@@ -177,148 +165,12 @@
     }
     if(!busy&&!prepared)result.textContent=''
   }
-  function icon(container,v){
-    const local=icons.get(v.mint)
-    if(!local&&!v.icon?.startsWith('https://static.datapi.jup.ag/'))return
-    const img=new Image()
-    img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove()
-    img.src=local||v.icon;container.prepend(img)
-  }
-  function orbit(){
-    const group=$('#satellite-tokens')
-    const example=phase===0&&!members.length
-    const changedMode=map.classList.contains('example')!==example
-    map.classList.toggle('example',example)
-    $('#preview-caption').textContent=example?'Sample coins':members.length+' of 5 selected'
-    const stagger=changedMode||!group.childElementCount
-    for(let i=0;i<5;i++){
-      const angle=i*Math.PI*2/5-Math.PI/2,x=195*Math.cos(angle),y=195*Math.sin(angle)
-      const v=example?examples[i]:members[i],old=group.children[i]
-      // Keep unchanged slots mounted, so the other four don't flash on selection.
-      if(old&&!changedMode&&old.dataset.mint===(v?.mint||''))continue
-      const moon=document.createElement(example?'span':'button')
-      moon.dataset.mint=v?.mint||''
-      if(example){
-        moon.setAttribute('role','img')
-        moon.setAttribute('aria-label',v.symbol)
-      }else{
-        moon.type='button'
-        moon.setAttribute('aria-label',v?'Find '+v.symbol+' in the token list':'Choose index tokens')
-        moon.onclick=()=>{
-          if(phase!==1)go(1)
-          if(phase!==1)return
-          query.value=v?.mint||''
-          clearTimeout(timer)
-          search()
-          query.focus()
-        }
-      }
-      moon.className='moon'
-      moon.style.cssText='left:'+(50+x/5)+'%;top:'+(50+y/5)+'%;--delay:'+(stagger?i*60:0)+'ms'
-      if(v){
-        moon.classList.add('filled')
-        moon.title=v.symbol+' · '+v.mint
-        const text=document.createElement('span')
-        text.textContent=v.symbol.slice(0,8);moon.append(text);icon(moon,v)
-      }else moon.textContent='＋'
-      if(old)old.replaceWith(moon)
-      else group.append(moon)
-    }
-  }
-  const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2})
-  const capText=v=>Number.isFinite(v.cap)&&v.cap>0?dollars.format(v.cap):'Cap unavailable'
-  function showChoices(){
-    const box=$('#asset-options')
-    const active=document.activeElement
-    const focusMint=box.contains(active)?active.title:''
-    const scrollTop=box.scrollTop
-    box.replaceChildren()
-    for(const v of options){
-      const chosen=members.some(o=>o.mint===v.mint)
-      const btn=document.createElement('button')
-      btn.type='button';btn.className='asset-option'
-      btn.disabled=!chosen&&members.length>=5
-      btn.title=v.mint
-      btn.setAttribute('aria-pressed',chosen)
-      btn.innerHTML='<span><b>'+esc(v.symbol)+'</b> '+esc(v.name)+'<small>'+addressLabel(v.mint)+' · '+capText(v)+' · 1×</small></span>'+symbol(chosen?'check':'plus')
-      icon(btn,v)
-      btn.onclick=()=>{
-        if(chosen)members=members.filter(o=>o.mint!==v.mint)
-        else if(members.length<5)members.push(v)
-        sync()
-      }
-      box.append(btn)
-      if(v.mint===focusMint)btn.focus({preventScroll:true})
-    }
-    if(!options.length)box.textContent='No results. Try a mint address.'
-    box.scrollTop=scrollTop
-  }
-  function renderMembers(){
-    const picked=$('#members')
-    const before=new Set([...picked.children].map(el=>el.dataset.mint))
-    picked.replaceChildren()
-    $('#amount').textContent=members.length+' of 5'
-    for(const v of members){
-      const b=document.createElement('button')
-      b.type='button'
-      b.dataset.mint=v.mint
-      if(!before.has(v.mint))b.classList.add('fresh')
-      b.title=v.mint
-      b.setAttribute('aria-label','Remove '+v.symbol+', '+capText(v)+', starting multiplier 1×')
-      b.textContent='$'+v.symbol+' · '+capText(v)+' · 1×  ✕'
-      b.onclick=()=>{members=members.filter(o=>o.mint!==v.mint);sync()}
-      icon(b,v)
-      picked.append(b)
-    }
-  }
-  function sync(){
-    if(prepared||busy)return
-    renderMembers()
-    result.textContent=''
-    showChoices();orbit()
-  }
-  async function search(){
-    const req=++revision
-    $('#asset-options').textContent='Searching…'
-    try{
-      const rows=await list
-      if(req!==revision)return
-      const input=query.value.trim().replace(/^\$/,'')
-      const term=input.toLowerCase()
-      const exact=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(input)
-      const matches=rows.filter(c=>exact?c.mint===input:
-        !term||[c.symbol,c.name,c.mint].some(t=>t.toLowerCase().includes(term)))
-      if(matches.length){
-        options=matches
-        suggestions=rows.filter(v=>catMints.includes(v.mint))
-        $('#cats').hidden=suggestions.length!==3
-        showChoices()
-      }
-      const data=await Market.request('assets?'+new URLSearchParams({q:query.value}))
-      if(req!==revision)return
-      const merged=new Map(matches.map(c=>[c.mint,c]))
-      for(const item of data.items){
-        const last=merged.get(item.mint)
-        if(!last||item.updated>last.updated)merged.set(item.mint,item)
-      }
-      options=[...merged.values()]
-      if(!query.value)suggestions=options.filter(v=>catMints.includes(v.mint))
-      $('#cats').hidden=suggestions.length!==3
-      showChoices()
-      if(data.offline)$('#asset-options').append('Showing cached matches.')
-    }catch{
-      if(req===revision)$('#asset-options').textContent='Search unavailable. Check your connection and try again.'
-    }
-  }
-  query.oninput=()=>{revision++;clearTimeout(timer);timer=setTimeout(search,350)}
-  query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search()}}
-  $('#cats').onclick=()=>{members=suggestions.slice();sync()}
   let host=''
   function storage(enabled){
     upload=!!enabled
     $('#logo-hint').textContent=(upload?'':'Preview only · ')+'PNG, JPG or WebP up to 2 MB'
     $('#manual').hidden=upload
-    $('#storage-note').textContent=(upload?'Your logo and metadata will be public on the MEMAQ server before signing, even if you cancel. ':'')+'Your token launches on pump.fun. Your personal index stays in this browser. A listing alone pays no rewards.'
+    $('#storage-note').textContent=upload?'Your logo and metadata become public on MEMAQ before signing, even if you cancel.':''
   }
   function go(n){
     if(busy||prepared)return
@@ -332,7 +184,6 @@
     }
     const direction=n-phase
     phase=n
-    orbit()
     $$('.phase').forEach((el,i)=>el.hidden=i!==n)
     $$('[data-phase]').forEach((el,i)=>{
       el.disabled=i>n
@@ -340,23 +191,10 @@
       el.setAttribute('aria-current',i===n?'step':'false')
     })
     result.textContent=''
-    submit.textContent=n?'Launch ↗':'Choose tokens →'
+    submit.textContent=n?'Launch with $MEMAQ ↗':'Review pair →'
     back.hidden=!n
-    if(n===1){
-      if(!eligible)checkOptions()
-      query.value=''
-      search()
-      for(const member of members){
-        if(Number.isFinite(member.cap)&&member.cap>0)continue
-        Market.request('assets?'+new URLSearchParams({q:member.mint})).then(({items})=>{
-          const quote=items.find(v=>v.mint===member.mint)
-          if(!members.includes(member)||!Number.isFinite(quote?.cap)||busy||prepared)return
-          Object.assign(member,{cap:quote.cap,updated:quote.updated})
-          renderMembers()
-        }).catch(()=>{})
-      }
-    }
-    else {clearTimeout(timer);revision++}
+    if(n===1)checkOptions()
+    else {quoteVersion++;eligible=null;submit.disabled=false}
     if(!reduced.matches&&direction){
       const next=form.querySelector('.phase:not([hidden])')
       next.animate([{opacity:.3,transform:'translateX('+direction*22+'px)'},{opacity:1,transform:'none'}],{duration:415,easing:'cubic-bezier(.16,.76,.18,1)'})
@@ -366,14 +204,12 @@
   }
   $$('[data-phase]').forEach((b,i)=>b.onclick=()=>go(i))
   back.onclick=()=>go(phase-1)
-  function open(list){
-    if(list&&!busy&&!prepared){members=list.slice(0,5);sync();go(0)}
+  function open(){
     if(location.hash!=='#/launch')location.hash='/launch'
     else window.scrollTo(0,0)
   }
   window.LaunchProject={open}
   $$('[data-launch]').forEach(b=>b.onclick=()=>open())
-  $('#cats').hidden=true
   go(0)
   async function initializeStorage(){
     const {api}=await (await registry).settings()
@@ -384,7 +220,7 @@
   }
   const ready=initializeStorage().catch(()=>storage(false))
   submit.disabled=true
-  ready.finally(()=>submit.disabled=false)
+  ready.finally(()=>{if(!phase)submit.disabled=false})
   $('#download').onclick=()=>{
     try{
       if(!uriOK(value('art')))throw Error('Enter a public logo URL first.')
@@ -395,9 +231,9 @@
     }catch(e){result.textContent=e.message}
   }
   another.onclick=()=>{
-    $$('#manual input,#download,#cats,#asset-query,#quote').forEach(el=>el.disabled=false)
-    eligible=null;custom.disabled=true;quoteVersion++
-    prepared=false;form.reset();artwork();members=[];sync()
+    $$('#manual input,#download').forEach(el=>el.disabled=false)
+    eligible=null;quoteVersion++
+    prepared=false;form.reset();artwork()
     another.hidden=true;submit.disabled=false;submit.hidden=false
     go(0)
   }
@@ -414,10 +250,8 @@
     if(busy||prepared||submit.disabled)return
     if(!phase){go(1);return}
     if(!upload&&(!uriOK(value('uri'))||bytes(value('uri'))>200)){result.textContent='Enter the public metadata URI, up to 200 bytes.';field('uri').focus();return}
-    if(!members.length){result.textContent='Select at least one token for your index.';return}
-    const index=members.map(v=>({t:v.symbol,mint:v.mint,m:1}))
-    const cfg=quote.value==='memaq'?eligible:null
-    if(quote.value!=='sol'&&!cfg){result.textContent='This quote is unavailable. Review the trading pair.';return}
+    const cfg=eligible
+    if(!cfg?.ca||!cfg.api){result.textContent='Check the $MEMAQ pair before launching.';return}
     let sent=false,confirmed=false,tx
     busy=true;submit.disabled=true
     const route=location.hash
@@ -431,6 +265,7 @@
       const data=metadata()
       const {name,symbol}=data
       form.inert=true
+      result.textContent='Verifying the $MEMAQ pair…'
       await assertQuote(cfg)
       assertActive()
       result.textContent='Connecting wallet…'
@@ -439,6 +274,7 @@
       if(!address){result.textContent='Connect a wallet to launch.';return}
       let uri=upload?published:value('uri')
       if(upload&&!uri){
+        if(host!==cfg.api)throw Error('Launch registry changed. Reload to review your upload settings.')
         const file=field('image').files[0]
         if(!file)throw Error('Go back and choose a logo.')
         result.textContent='Publishing metadata…'
@@ -454,15 +290,16 @@
       assertActive()
       if(!uriOK(uri)||bytes(uri)>200)throw Error('Enter a valid metadata URI.')
       result.textContent='Checking the token creation transaction on Solana…'
-      const {prepare}=await import('./pump-bundle.js?v=7')
-      tx=await prepare({address,name,symbol,uri,...(cfg?{quoteMint:cfg.ca}:{})})
-      if(tx.quoteMint!==(cfg?.ca??null))throw Error('Unexpected trading pair. Signing cancelled.')
+      const {prepare}=await pump()
+      tx=await prepare({address,name,symbol,uri,quoteMint:cfg.ca})
+      if(tx.quoteMint!==cfg.ca)throw Error('Unexpected trading pair. Signing cancelled.')
       assertActive()
       if(GodWallet.address!==address)throw Error('Wallet changed. Please try again.')
       submit.textContent='Waiting for wallet…'
-      result.textContent='$'+symbol+' / '+(cfg?'$MEMAQ':'SOL')+' · MEMAQ service fee: 0 SOL · Network fee: '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total: '+tx.cost.toFixed(9)+' SOL')
+      result.textContent='$'+symbol+' / $MEMAQ · MEMAQ service fee 0 SOL · Network fee '+tx.fee+' SOL'+(tx.cost==null?'':' · Estimated total '+tx.cost.toFixed(9)+' SOL')
       const feed=await historyModule
       const target=await feed.beginLaunch(tx.mint).catch(()=>{throw Error('The registry could not reserve this launch. Try again before signing.')})
+      if(target?.ca!==cfg.ca||target.api!==cfg.api)throw Error('The launch registry changed. Review the pair again.')
       assertActive()
       const signature=await tx.send(async t=>{
         await assertQuote(cfg)
@@ -475,13 +312,13 @@
         return signed
       },signature=>{
         sent=true
-        if(target)feed.queueLaunch(target,tx.mint,signature).catch(()=>{})
+        feed.queueLaunch(target,tx.mint,signature).catch(()=>{})
         submit.textContent='Confirming on Solana…'
         result.innerHTML='<a target="_blank" rel="noopener" href="https://solscan.io/tx/'+encodeURIComponent(signature)+'">View transaction ↗</a>'
       })
       confirmed=true
       result.insertAdjacentHTML('afterbegin','Token created. <a target="_blank" rel="noopener" href="https://pump.fun/coin/'+tx.mint+'">Open on pump.fun ↗</a> · ')
-      const item={id:tx.mint,signature:target?signature:null,launchMint:tx.mint,quoteMint:tx.quoteMint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:index}
+      const item={id:tx.mint,signature,launchMint:tx.mint,quoteMint:tx.quoteMint,name:data.name,ticker:data.symbol,thesis:data.description,tokens:[{t:data.symbol,mint:tx.mint,m:1}]}
       // Store a small local copy only after confirmation. A missing logo never blocks saving.
       if(art)try{
         const image=$('.artwork img')
@@ -503,34 +340,30 @@
       link.href='#/index/'+item.id;link.textContent=stored?'Open saved index →':'Open session-only index →'
       const pairing=document.createElement('a')
       pairing.href='./?pair='+tx.mint+'#pairs'
-      pairing.textContent='Check $MEMAQ pair →'
+      pairing.textContent='View $MEMAQ pairs →'
       result.append(link,document.createElement('br'),pairing)
-      if(target){
-        const progress=document.createElement('span')
-        progress.textContent='Saving to the public launch feed…'
-        result.append(document.createElement('br'),progress)
-        sync.then(async ok=>{
-          progress.textContent=ok?'Saved to the public launch feed.':'Feed verification pending. Keep your transaction link.'
-          if(!ok)return
-          const {request}=await registry
-          const {enrollment}=await request(target,'rewards',{token:tx.mint})
-          if(!enrollment)return
-          progress.append(' Verified launch #'+enrollment.ordinal+'.')
-          if(enrollment.eligible)progress.append(' Base weight 1× for future funded rounds.')
-          if(enrollment.sponsorReview)progress.append(' Eligible for sponsor review. A refund requires approval.')
-          if(enrollment.eligible||enrollment.sponsorReview){
-            const rewards=document.createElement('a')
-            rewards.href='rewards.html?token='+tx.mint
-            rewards.textContent='Check receipts →'
-            progress.append(' ',rewards)
-          }
-        }).catch(()=>{})
-      }
-      if(cfg){
-        const notice=document.createElement('span')
-        result.append(document.createElement('br'),notice)
-        afterLaunch(cfg,tx.mint,notice)
-      }
+      const progress=document.createElement('span')
+      progress.textContent='Saving to the public launch feed…'
+      result.append(document.createElement('br'),progress)
+      sync.then(async ok=>{
+        progress.textContent=ok?'Saved to the public launch feed.':'Feed verification pending. Keep your transaction link.'
+        if(!ok)return
+        const {request}=await registry
+        const {enrollment}=await request(target,'rewards',{token:tx.mint})
+        if(!enrollment)return
+        progress.append(' Verified launch #'+enrollment.ordinal+'.')
+        if(enrollment.eligible)progress.append(' Base weight 1× for future funded rounds.')
+        if(enrollment.sponsorReview)progress.append(' Eligible for sponsor review. A refund requires approval.')
+        if(enrollment.eligible||enrollment.sponsorReview){
+          const rewards=document.createElement('a')
+          rewards.href='rewards.html?token='+tx.mint
+          rewards.textContent='Check receipts →'
+          progress.append(' ',rewards)
+        }
+      }).catch(()=>{})
+      const notice=document.createElement('span')
+      result.append(document.createElement('br'),notice)
+      afterLaunch(cfg,tx.mint,notice)
     }catch(err){
       if(confirmed)result.append(' Token confirmed. The local index could not be saved.')
       else if(sent)result.prepend(err.message+' ')
@@ -540,13 +373,13 @@
       prepared=sent
       if(sent){
         submit.hidden=true;back.hidden=true
-        $$('[data-phase],.moon,#manual input,#download,#quote,#cats,#asset-query,#members button,.asset-option').forEach(el=>el.disabled=true)
+        $$('[data-phase],#manual input,#download').forEach(el=>el.disabled=true)
       }
       another.hidden=!sent
       busy=false
       form.inert=false
-      submit.textContent='Launch ↗'
-      submit.disabled=sent
+      submit.textContent='Launch with $MEMAQ ↗'
+      submit.disabled=sent||!eligible
     }
   }
 })()

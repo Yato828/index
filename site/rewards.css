@@ -1,7 +1,7 @@
 /* Shared launch terms and receipts */
 .pitch p.reward-pitch {
   margin: 15px auto 24px;
-  max-width: min(56vw, 24em);
+  max-width: min(55vw, 25em);
   text-wrap: balance;
   line-height: 1.36;
 }
@@ -78,3 +78,36 @@
   .reward-heading {gap: 4px}
   .reward-heading a, .reward-split {font-size: 14px}
 }
+
+/* Keep the launch offer attached to the sky, with the terms beside it. */
+.waiver-strip{display:flex;align-items:center;justify-content:center;gap:12px;padding:17px 5%;border-block:var(--line);font-size:16px;letter-spacing:-.025em;color:#203958;text-align:center}
+.waiver-strip a{font-weight:650}
+.waiver-strip strong,.waiver-strip a>span,.steps a{color:var(--blue)}
+.waiver-strip strong{margin-right:8px}
+.waiver-strip>span{color:var(--sub);font-size:14px;border-left:var(--line);padding-left:12px}
+.waiver-strip a:hover,.steps a{text-decoration:underline;text-underline-offset:3px}
+#first-100{scroll-margin-top:30vh}
+.your-mark{display:grid;place-items:center;background:linear-gradient(130deg,#67c9ff,#164de3);width:62px;height:62px;border:3px solid white;border-radius:50%;box-shadow:0 6px 20px #1359f52b}
+.your-mark svg{color:white;width:36px;height:36px;fill:white}
+#launches{padding-top:clamp(40px,5vw,72px)}
+#market-caption{color:var(--sub);font-size:15px;line-height:1.4;margin:0 0 20px;letter-spacing:-.015em}
+@media(max-width:760px){
+ .waiver-strip{display:block;font-size:15px;padding:13px 8px}
+ #pairing{padding-top:42px}
+ .waiver-strip>span{display:block;border:0;padding:0;font-size:13px;margin-top:3px}
+ .waiver-strip strong{margin-right:2px}
+ .pitch h1{font-size:clamp(23px,6.5vw,33px)}
+ .skybox{min-height:490px}
+}
+@media(max-width:370px){
+ .waiver-strip{font-size:14px}
+ .waiver-strip strong{display:block}
+ .pitch h1{font-size:6.5vw}
+}
+
+.steps .example-split{margin:-10px 0 18px 48px;width:calc(100% - 48px);background:#ffffff8c;border-radius:14px;border-collapse:separate;border-spacing:0}
+.example-split :is(th,td){display:table-cell;padding:10px 8px;height:auto;width:auto;text-align:center;background:none;color:var(--ink);font:inherit}
+.example-split th{font-weight:740}
+.example-split tbody tr:last-child>*{color:#0b4acc;font-weight:800;border-bottom:0}
+@media(max-width:760px){.steps .example-split{width:100%;margin-left:0;font-size:14px}}
+@media(max-width:370px){.example-split :is(th,td){font-size:13px;padding:10px 5px}}

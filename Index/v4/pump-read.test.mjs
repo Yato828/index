@@ -41,7 +41,7 @@ test('read-only verification of canonical Pump pairs',async t=>{
     await assert.rejects(prepare({address:creator,quoteMint:invalid}),/mint/)
   }
   await assert.rejects(inspectPair(token,quote),/mainnet/)
-  await assert.rejects(prepare({address:creator}),/mainnet/)
+  await assert.rejects(prepare({address:creator}),/mint/)
   assert.equal(reads,0)
   hash=genesis
   assert.deepEqual(await inspectPair(token,token),mismatch)

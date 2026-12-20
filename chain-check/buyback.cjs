@@ -106,7 +106,7 @@ async function run(){
     }
   }
   const {prepareBuyback,buybackAccounts,buybackVolumeAccounts}=await import('../site/buyback.mjs')
-  const {solana}=await import('../site/cpmm-bundle.js?v=3')
+  const {solana}=await import('../site/solana-bundle.js?v=3')
   globalThis.GodWallet={address:treasury,async sign(tx){tx.sign([wallet]);return tx.serialize()}}
   const buy=await prepareBuyback({treasury,token,lamports:amount})
   const signature=await buy.send(sig=>assert.equal(sig,reserved),async sig=>{reserved=sig})

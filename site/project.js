@@ -1,4 +1,4 @@
-import {settings,config,followMint} from './registry.mjs?v=9'
+import {settings,config,followMint} from './registry.mjs?v=11'
 
 const badges=document.querySelectorAll('.ca-badge')
 const get=id=>document.getElementById(id)

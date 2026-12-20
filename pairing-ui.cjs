@@ -1,191 +1,139 @@
-const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+// Browser regression test for the actual Pages subdirectory. No external RPC, writes or wallets.
 const assert=require('node:assert/strict')
-const coins=require('./site/tokens/coins.json')
-const [token,quote,pool,creator]=coins.map(c=>c.mint)
-const base='http://127.0.0.1:8789/'
-const fakeApi='https://registry.test'
-const poolData={address:pool,token,symbol:'WIF',liquidityUsd:12000,volume24hUsd:20000,feeRate:.0025,lpFeeShare:.84,priceInMemaq:2}
-const launch={token,creator,complete:false,observed:Date.now()}
-const modules=`
-export async function checkQuote(mint){return {ready:true,mint}}
-export async function inspectPair(mint,quote){return {matched:true,creator:'${creator}',complete:false}}
-export async function prepare(args){
-  window.preparedArgs=args
-  return {mint:'${token}',quoteMint:args.quoteMint||null,fee:.00001,cost:null,
-    async send(sign,sent){await sign({});sent('test-signature')}}
-}`
+const {join}=require('node:path')
+const {tmpdir}=require('node:os')
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname,join(process.env.HOME||'','.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}))
+const [token,quote,pool,other,third]=require('./site/tokens/coins.json').map(c=>c.mint)
+const base='https://preview.test/index/'
+const api='https://registry.test'
+const output=process.platform==='darwin'?'/private/tmp':tmpdir()
 ;(async()=>{
-const browser=await chromium.launch({channel:'chrome',headless:true})
-try{
-  const page=await browser.newPage({viewport:{width:1366,height:888},reducedMotion:'reduce'})
-  const errors=[]
-  page.on('pageerror',e=>errors.push(String(e)))
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:848},reducedMotion:'reduce'})
+  const errors=[],writes=[]
+  page.on('pageerror',e=>{errors.push(String(e)); console.error(e)})
   page.setDefaultTimeout(5500)
-  await page.routeWebSocket('**/*',socket=>socket.close())
-  await page.addInitScript(addr=>{
-    window.phantom={solana:{isPhantom:true,async connect(){return {publicKey:addr}},async signTransaction(){window.requestCount=(window.requestCount||0)+1;return {serialize(){return []}}}}}
-  },creator)
-  let market=100,enabled=false,registry=false,unavailable=false,fail=false,posts=0,swap=false
-  await page.route('**/*',route=>{
-    const url=route.request().url()
-    const path=new URL(url).pathname
-    if(url.startsWith(base)||url.startsWith('https://preview.test/')){
-      if(path==='/pump-bundle.js')return route.fulfill({contentType:'application/javascript',body:modules})
-      if(path==='/project.json'&&enabled)return route.fulfill({json:{ca:swap?pool:quote,api:registry?fakeApi:''}})
-      if(url.startsWith('https://preview.test/'))return route.fulfill({path:'site/'+(path==='/'?'index.html':path.slice(1))})
-      return route.continue()
+  let active=false,partial=false
+  await page.routeWebSocket('**/*',s=>s.close())
+  await page.route('**/*',async r=>{
+    const req=r.request(),u=new URL(req.url())
+    if(req.method()!=='GET'){writes.push(req.url());return r.abort()}
+    if(req.url().startsWith(base)){
+      const file=u.pathname.slice(7)||'index.html'
+      if(file==='project.json'&&active)return r.fulfill({json:{ca:quote,api}})
+      return r.fulfill({path:join(__dirname,'site',file)})
     }
-    if(url.startsWith('https://api.jup.ag/tokens/v2/search?query=')){
-      const ids=new URL(url).searchParams.get('query').split(',')
-      return route.fulfill({headers:{'access-control-allow-origin':'*'},json:ids.map(id=>({id,mcap:market,updatedAt:new Date().toISOString()}))})
+    if(u.origin===api){
+      const result=json=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{mint:quote,...json}})
+      if(u.pathname==='/api/status')return result({})
+      if(u.pathname==='/api/index')return result({launches:[{token,complete:true},{token:other,complete:false},{token:third,complete:true}],
+        pools:partial?[]:[{token,quote,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6},
+          {token:third,quote:other,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6},
+          {token:other,quote,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6}],partial})
+      if(u.pathname==='/api/history')return result({coins:[{mint:token,launched:1,paired:1,name:'New coin'},{mint:pool,paired:0,launched:1}],next:null})
+      if(u.pathname==='/api/rewards')return result({enabled:true,freeRemaining:99})
     }
-    if(url.startsWith('http://127.0.0.1:8791/api/intent'))return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{mint:'',token}})
-    if(url.startsWith('http://127.0.0.1:8791/api/status'))return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{mint:''}})
-    if(url.startsWith(fakeApi)){
-      if(path==='/api/status')return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{mint:swap?pool:quote}})
-      const headers={'access-control-allow-origin':'*'}
-      if(unavailable)return route.fulfill({status:503,headers,body:'Unavailable'})
-      if(path==='/api/history')return route.fulfill({headers,json:{mint:quote,coins:[],next:null}})
-      if(path==='/api/index')return route.fulfill({headers,json:{mint:quote,launches:[launch],pools:[poolData],partial:false}})
-      if(path==='/api/register'){
-        posts++
-        assert.deepEqual(route.request().postDataJSON(),{token})
-        if(fail)return route.fulfill({status:503,headers,body:'down'})
-      }
-      return route.fulfill({headers,json:{mint:quote,token,pump:launch,pools:[poolData],found:true,partial:false,registered:path==='/api/register'}})
-    }
-    return route.abort()
+    return r.abort()
   })
-  const wait=selector=>page.waitForSelector(selector)
-  const click=selector=>page.locator(selector).first().click()
-  const match=(sel,word)=>page.waitForFunction(([s,w])=>document.querySelector(s)?.textContent.includes(w),[sel,word])
-  const shot=async name=>{await page.waitForTimeout(125);await page.screenshot({path:'/tmp/memaq-'+name+'.png'})}
-  const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  await page.goto(base)
-  await match('#registry-status','No verified $MEMAQ pairs to display.')
-  assert.equal(await page.locator('#registry-list > *').count(),0)
-  await wait('.launch-empty')
-  assert.equal(await page.locator('#about,#tape-date,#fees,#example-volume').count(),0)
-  await page.evaluate(()=>document.getElementById('pairs').scrollIntoView({block:'start'}))
-  await shot('economics')
-  await click('.pair-head button')
-  await click('.mp-row')
-  await match('#mp-warning','Preview only')
-  await click('#mp-close')
-  await page.goto(base+'launchpad.html#/build')
-  await match('.total','8×')
-  await click('#preview-edit')
-  await page.fill('#m0','3')
-  await click('#editor .primary')
-  await match('.total','12×')
-  assert.equal(await page.getByRole('button',{name:/Run calculation|replay|pause/i}).count(),0)
-  await shot('finalbuild')
-  const start=async()=>{
-    await page.goto(base+'launchpad.html#/launch')
-    await page.reload()
-    await page.fill('#issue [name=name]','Testing')
-    await page.fill('#issue [name=symbol]','TEST')
-    await click('#submit-launch')
-    await click('.asset-option')
-    await page.fill('[name=uri]','ipfs://Test')
-    await wait('#quote')
+  const fit=async()=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelector('.chart').scrollWidth-document.querySelector('.chart').clientWidth]),[0,0])
+  const shot=name=>page.screenshot({path:join(output,'memaq-home-'+name+'.png')})
+  const center=async s=>{await page.locator(s).evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));await page.waitForTimeout(145)}
+  await page.goto(base+'?pair='+token)
+  await page.waitForSelector('#coinscape .float canvas')
+  await page.waitForSelector('#list .coin')
+  await page.waitForSelector('.launch-empty')
+  await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.locator('#coinscape .float').count(),6)
+  assert.equal(await page.locator('#coinscape :is(button,a,[tabindex]),#ticker :is(button,a),#list :is(a,button),[data-pair],#memaq-pair,.fund-pool').count(),0)
+  assert.equal(await page.evaluate(()=>typeof window.openMemaqPair),'undefined')
+  assert.doesNotMatch(await page.locator('body').textContent(),/Raydium|WIF\s*\/\s*\$?MEMAQ|CPMM|Check pair|LP fee|Fee calculator/i)
+  for(const piece of await page.locator('#coinscape .float').all()){
+    assert.equal(await piece.evaluate(el=>getComputedStyle(el).pointerEvents),'none')
+    const b=await piece.boundingBox()
+    await page.mouse.click(b.x+b.width/2,b.y+b.height/2)
   }
-  const submit=async()=>{await click('#submit-launch');await click('#wallet-list button')}
-  await start()
-  await match('#quote-note','pending')
-  assert.equal(await page.isDisabled('#quote option[value=memaq]'),true)
-  await submit()
-  await match('#launch-result','Token created.')
-  assert.equal(await page.evaluate(()=>Object.hasOwn(window.preparedArgs,'quoteMint')),false)
-  await page.goto(base)
-  await match('#launches','Testing')
-  await page.evaluate(()=>localStorage.removeItem('index:indices:v1'))
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  assert.equal(await page.locator('.hero .primary').getAttribute('href'),'launchpad.html#/launch')
+  await shot('desktop')
+  await page.click('.actions a[href="#earn"]')
+  await page.waitForSelector('#earn + figure svg')
+  assert.match(await page.locator('#earn + figure').textContent(),/0.75 SOL/)
+  assert.match(await page.locator('#fund + figure').textContent(),/PumpSwap pool/)
+  for(const id of ['fund','discover','earn','rewards','pairs','index']){
+    await center('#'+id)
+    if(['fund','discover','earn'].includes(id))assert.equal(await page.locator('#'+id+' + figure').evaluate(el=>getComputedStyle(el).opacity),'1')
+    await shot(id)
+  }
+  const {allocate}=await import('./backend/rewards.mjs')
+  const {allocations}=allocate(3e9,[1,2,3].map(weight=>({token:String(weight),weight})))
+  await page.click('#rewards details:nth-child(3) summary')
+  const expected=allocations.map(a=>[a.weight+'×',...[a.creatorLamports,a.buybackLamports].map(v=>(v/1e9).toFixed(2)+' SOL')])
+  const split=()=>page.locator('.example-split tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells,c=>c.innerText)))
+  assert.deepEqual(await split(),expected)
+  await page.fill('#query','WIF')
+  await page.locator('#list .coin').first().click()
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  await page.fill('#query','')
+  for(const width of [1280,940,820,761,640,551,500,390,360,320]){
+    await page.setViewportSize({width,height:820})
+    await page.evaluate(()=>scrollTo(0,0))
+    await page.waitForTimeout(90)
+    await fit()
+    assert.deepEqual(await split(),expected)
+    if([940,761,551,500,390,320].includes(width))await shot(width)
+    if([390,320].includes(width)){
+      for(const id of ['earn','discover','fund']){
+        await center('#'+id)
+        await page.locator('#'+id).locator('..').screenshot({path:join(output,'memaq-home-'+id+'-'+width+'.png')})
+      }
+    }
+  }
+  console.log('Desktop and mobile decoration, launch CTA, example, static preview and deep link passed')
+  active=true
+  await page.goto(base+'?pair='+token+'&view=active#pairs')
+  await page.waitForSelector('#launches .launch-tile')
+  await page.waitForSelector('#registry-list .selected')
+  assert.equal(await page.locator('.registry-coin').count(),3)
+  assert.equal(await page.locator('.registry-coin a[href*="/account/"]').count(),1)
+  assert.equal(await page.locator('.selected a:last-child').getAttribute('href'),'https://solscan.io/account/'+pool)
+  assert.match(await page.textContent('#registry-list'),/Pump curve/)
+  assert.match(await page.textContent('#registry-list'),/Pool unverified/)
+  await page.waitForSelector('.launch-tile:has-text("New coin")')
+  assert.equal(await page.locator('.launch-group').first().locator('.launch-tile').count(),3)
+  await fit()
+  await page.click('.launch-heading button')
+  assert.equal(await page.locator('.launch-grid .launch-tile').count(),3)
+  await center('#pairs')
+  await shot('verified')
+  partial=true
   await page.reload()
-  await match('#launches','Testing')
-  console.log('SOL, pending mint and independent launch history passed')
-  enabled=true;registry=true
-  await start()
-  await page.selectOption('#quote','memaq')
-  await match('#quote-mint',quote)
-  await page.evaluate(()=>document.querySelector('#quote').scrollIntoView({block:'center'}))
-  await shot('trading-pair')
-  await submit()
-  await match('#launch-result','registered with MEMAQ')
-  assert.equal(posts,1)
-  assert.equal(await page.evaluate(()=>window.preparedArgs.quoteMint),quote)
-  await click('#launch-result a[href^="#/index"]')
-  await match('#market-reading','Market cap index · 1×')
-  market=250
-  await page.reload()
-  await match('#market-reading','Market cap index · 2.5×')
-  await click('#review a[href*="pair="]')
-  await match('#mp-warning','Pair found')
-  assert.equal(await page.locator('.registry-coin').count(),1)
-  await shot('checkpair')
-  await click('#mp-close')
-  await match('#launches','Launched & paired')
-  assert.equal(await page.locator('.launch-group').first().locator('.launch-tile').count(),1)
-  await fit()
-  console.log('Pump → saved index → Raydium → launch history passed')
-  await page.setViewportSize({width:360,height:760})
-  await click('.registry-coin')
-  await match('#mp-warning','Pair found')
-  await fit()
-  await shot('mobilecheck')
-  await click('.pool-view button:has-text("Register")')
-  await match('#mp-evidence','Registered in MEMAQ')
-  await click('#mp-close')
-  assert.equal(posts,2)
-  await start()
-  await fit()
-  await page.selectOption('#quote','memaq')
-  swap=true
-  await click('#submit-launch')
-  await match('#launch-result','Pair settings changed')
-  assert.equal(await page.evaluate(()=>!!window.requestCount),false)
-  swap=false;fail=true
-  await submit()
-  await match('#launch-result','Pair check pending')
-  assert.equal(await page.isVisible('#submit-launch'),false)
-  console.log('Configuration change blocked. Confirmed launch cannot be resent on registry failure.')
-  registry=false
-  await page.goto('https://preview.test/?pair='+token+'#pairs')
-  await match('#mp-evidence','Save check')
-  await click('.pool-view button:has-text("Save check")')
-  await match('#mp-evidence','Saved to this browser')
-  await click('#mp-close')
-  await wait('.registry-coin')
-  assert.equal(posts,3)
-  await fit()
-  await page.evaluate(()=>document.getElementById('pairs').scrollIntoView({block:'start'}))
-  await shot('mobilefees')
-  await click('.registry-coin')
-  await click('#mp-evidence button:has-text("Add to personal index")')
-  await match('#chosen-tokens','WIF')
-  assert.equal(await page.textContent('.total'),'1×')
-  console.log('Verified mint handoff and snapshot tracking passed')
-  registry=true
-  await page.setViewportSize({width:1250,height:820})
+  await page.waitForSelector('#registry-list .selected')
+  assert.doesNotMatch(await page.textContent('#registry-list'),/PumpSwap pool|Pump curve/)
+  await page.setViewportSize({width:1280,height:820})
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto(base)
-  await match('#launches','Launched & paired')
-  await page.evaluate(rows=>localStorage.setItem('index:indices:v1',JSON.stringify(rows)),coins.slice(2,7).map(c=>({launchMint:c.mint,name:c.name,ticker:c.symbol})))
-  await page.reload()
-  await wait('.launch-heading button')
-  await page.locator('#launches').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+  await page.waitForSelector('.float canvas')
+  await page.waitForTimeout(1750)
+  await shot('animated')
+  const position=()=>page.locator('.float').first().evaluate(el=>el.style.transform)
+  const from=await position()
+  await page.waitForTimeout(250)
+  assert.notEqual(await position(),from)
+  await center('#launches')
   await page.locator('.launch-window').hover()
-  const position=()=>page.locator('.launch-belt').evaluate(el=>getComputedStyle(el).transform)
-  const before=await position()
-  await page.waitForTimeout(350)
-  assert.notEqual(await position(),before)
-  await shot('history')
-  await click('.launch-heading button')
-  assert.equal(await page.locator('.launch-grid .launch-tile').count(),6)
-  assert.equal(await page.locator('#about,#tape-date,#fees,#example-volume').count(),0)
-  await page.setViewportSize({width:320,height:740})
-  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-  await fit()
+  const belt=()=>page.locator('.launch-belt').evaluate(el=>getComputedStyle(el).transform)
+  const before=await belt()
+  await page.waitForTimeout(220)
+  assert.notEqual(await belt(),before)
+  await page.goto(base+'launchpad.html#/build')
+  await page.waitForSelector('.total:has-text("8×")')
+  await page.click('#preview-edit')
+  await page.fill('#m0','3')
+  await page.click('#editor .primary')
+  await page.waitForSelector('.total:has-text("12×")')
   assert.deepEqual(errors,[])
-  console.log('Read-only browser fallback and mobile flow passed')
-}finally{await browser.close()}
+  assert.deepEqual(writes,[])
+  console.log('Pump, pending migration, verified PumpSwap and stale status, launch feed and personal index passed')
+ }finally{await browser.close()}
 })()

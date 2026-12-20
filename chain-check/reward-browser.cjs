@@ -38,10 +38,10 @@ async function run(){
       const res=await context.request.post(origin+'/api/'+path,{data:{token:launch.mint},headers:{origin}})
       assert.equal(res.status(),200,await res.text())
     }
-    await post('intent')
+    await post('intent?mint='+mint)
     const initial=balance(address)
     const signature=await launch.send(tx=>sign(address,tx.serialize({requireAllSignatures:false})),()=>{})
-    await post('launch?signature='+signature)
+    await post('launch?mint='+mint+'&signature='+signature)
     const cost=initial-balance(address)
     assert(cost>0&&cost<=50000000)
     let active=creator

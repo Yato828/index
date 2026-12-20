@@ -1,4 +1,4 @@
-import {config, request, validMint} from './registry.mjs?v=9'
+import {config, request, validMint} from './registry.mjs?v=11'
 
 const status = document.querySelector('[data-reward-status]')
 const receipt = document.querySelector('#reward-receipt')
@@ -72,13 +72,18 @@ function showRound(round){
 
 function display(state, message, remaining, sponsor){
   const count = Number.isInteger(remaining) && remaining >= 0 && remaining <= 100
+  const waiver = document.querySelector('[data-waiver]')
+  if (waiver) {
+    waiver.hidden = count && remaining === 0
+    waiver.querySelector('[data-waiver-label]').textContent = count ? remaining + ' of 100 left' : 'First 100 launches'
+  }
   for (const badge of badges) {
-    // Keep the live status by the pair selector. The hero only highlights connected rounds.
+    // Keep the live status by the fixed pair. The hero only highlights connected rounds.
     badge.hidden = badge.classList.contains('reward-badge') && !['Rewards enabled', 'Awaiting funding'].includes(state)
     badge.textContent = badge.hidden ? '' : state
   }
   slots.textContent = count ? (remaining ? remaining + ' of 100 remaining.' : 'All 100 filled. No later service fee is currently set.') : ''
-  if(sponsor&&count&&remaining>0)slots.append(' Sponsor review available for standard launches up to 0.05 SOL. Pay upfront. Refunds need approval.')
+  if(sponsor&&count&&remaining>0&&slots.closest('form'))slots.append(' Sponsor review available for standard launches up to 0.05 SOL. Pay upfront. Refunds need approval.')
   if(!sponsor&&count&&remaining>0&&slots.closest('form'))slots.append(' No sponsor refunds available.')
   if (status) status.textContent = message
   if (receipt) receipt.hidden = true
@@ -91,7 +96,7 @@ async function refresh(){
     const cfg = await config()
     if (id !== version) return
     if (!cfg.api) {
-      display('Rewards inactive', 'No verified rounds to display.')
+      display('Rewards inactive', 'Payouts and buybacks are offline. No rounds have been verified.')
       return
     }
     const data = await request(cfg, 'rewards')
@@ -102,7 +107,7 @@ async function refresh(){
     if (!round) {
       display(state, enabled
         ? 'The first round is awaiting funding. There are no confirmed payouts or buybacks yet.'
-        : 'No verified rounds to display for this mint.', data.freeRemaining,data.sponsor)
+        : 'The fee index is inactive for this mint. No funded rounds to display.', data.freeRemaining,data.sponsor)
       return
     }
     const progress = round.allocations
