@@ -18,6 +18,8 @@
 .rounds .entry{display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;gap:18px;align-items:start;padding:24px 0;border-top:1px solid #c6d8f1}
 .rounds .entry>*{overflow-wrap:anywhere;min-width:0}
 .rounds .entry strong,.rounds .entry small,.rounds .entry a{display:block}
+.rounds .entry .cap-point{margin-top:8px;color:var(--ink);font-weight:740;line-height:1.35}
+.rounds .entry .cap-point :is(small,time){display:block;color:#40567b;font-size:12px;font-weight:550}
 .rounds .entry strong{font-size:19px;font-weight:760;letter-spacing:-.04em}
 .rounds .entry small{font-size:14px;color:#3a5479}
 .rounds .entry a{font-size:15px;overflow-wrap:anywhere}

@@ -19,8 +19,8 @@
 .chapters .big{font-size:48px;letter-spacing:-.055em}
 .chapters .allocation{font-size:33px}
 .chapters .subline{font-size:20px;font-weight:640;fill:#233f67;letter-spacing:-.02em}
-.chapters .layer{animation:stackBounce 4s ease-in-out var(--delay) infinite}
-@keyframes stackBounce{0%,42%,100%{transform:translateY(0)}20%{transform:translateY(-7px)}}
+.chapters .cap-pulse{fill:#1359f5;transform-origin:444px 124px;animation:capPulse 4.8s ease-out infinite;opacity:0}
+@keyframes capPulse{81%{opacity:0;transform:scale(1)}87%{opacity:.32}100%{transform:scale(2.2);opacity:0}}
 .chapters .rail,.chapters .ripple{stroke:#fff;stroke-width:4;fill:none;stroke-dasharray:5 10;animation:pairFlow 2s linear infinite}
 
 .chapters .ripple{transform-origin:270px 294px;animation:pairWave 2.6s ease-out infinite;stroke-dasharray:none}
@@ -36,5 +36,6 @@
  .chapters figure{position:relative;top:auto;margin:0;opacity:1;scale:1;border-radius:24px}
  .chapter h2{font-size:clamp(36px,9vw,50px)}
  .chapters figure svg{padding:5% 0;font-size:23px}
+ .chapters .subline{font-size:23px}
 }
 .chapters figure.still:before,.chapters figure.still *{animation-play-state:paused}

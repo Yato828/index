@@ -6,6 +6,11 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,join(pro
 // Separate the verified fixtures from the decorative, unpaired sky coins.
 const [quote,pool,...mints]=[...'23456789A'].map(char=>char.repeat(44))
 const [token,other,third]=mints
+const external='B'.repeat(44),unpaired='C'.repeat(44)
+const launches=mints.map((mint,i)=>({mint,launched:1,paired:1,symbol:'NEW'+i,name:i?'Coin '+i:'New coin',seen:10-i}))
+launches[0].market={cap:100000,start:50000,weight:2}
+const excluded=[{mint:external,launched:0,paired:1,name:'External pair'},
+  {mint:unpaired,launched:1,paired:0,name:'Unpaired coin'}]
 const base='https://preview.test/index/'
 const api='https://registry.test'
 const output=process.platform==='darwin'?'/private/tmp':tmpdir()
@@ -16,7 +21,7 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   const errors=[],writes=[],unrelated=[]
   page.on('pageerror',e=>{errors.push(String(e)); console.error(e)})
   page.setDefaultTimeout(5500)
-  let active=false,partial=false,home=true
+  let active=false,partial=false,home=true,history='full'
   await page.routeWebSocket('**/*',s=>{
     if(home)unrelated.push(s.url())
     return s.close()
@@ -34,11 +39,16 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
       const result=json=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{mint:quote,...json}})
       if(u.pathname==='/api/status')return result({})
       if(u.pathname==='/api/address-stream')return r.abort()
-      if(u.pathname==='/api/index')return result({launches:mints.map((mint,i)=>({token:mint,symbol:'NEW'+i,complete:i===0||i===2})),
+      if(u.pathname==='/api/index')return result({launches:[...mints,external].map((mint,i)=>({token:mint,symbol:'NEW'+i,complete:i===0||i===2})),
         pools:partial?[]:[{token,quote,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6},
           {token:third,quote:other,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6},
           {token:other,quote,address:pool,venue:'PumpSwap',tokenReserve:12,memaqReserve:6}],partial})
-      if(u.pathname==='/api/history')return result({coins:[{mint:token,launched:1,paired:1,name:'New coin',seen:10},{mint:pool,paired:0,launched:1,name:'Unpaired coin'}],next:null})
+      if(u.pathname==='/api/history'){
+        if(history==='offline')return r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'}})
+        if(history==='empty')return result({coins:excluded,next:null})
+        if(!u.searchParams.has('after'))return result({coins:launches.slice(0,3),next:third})
+        return result({coins:[...launches.slice(3),...excluded],next:null})
+      }
       if(u.pathname==='/api/rewards')return result({enabled:true,freeRemaining:99})
     }
     if(home&&u.origin==='https://api.jup.ag'&&u.pathname==='/tokens/v2/search'){
@@ -51,7 +61,9 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   const fit=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
   const noExplorer=async()=>{
     assert.equal(await page.locator('#index,#ticker,.tape,.quote-item,#query,#market-caption,#list,.chart,#settings,#pager,a[href$="#index"],.launch-belt,.launch-window,.launch-group').count(),0)
-    assert.doesNotMatch(await page.textContent('body'),/Index explorer|Explore all coins|Migration catalog|Sample market data/i)
+    assert.equal(await page.locator('#pairs,#registry-list,#more-pairs,a[href$="#pairs"]').count(),0)
+    assert.equal(await page.locator('#launches').count(),1)
+    assert.doesNotMatch(await page.textContent('body'),/Index explorer|Explore all coins|Migration catalog|Sample market data|Verified \$MEMAQ pairs|active days|qualifying day|seven days|distinct UTC/i)
     assert.deepEqual(unrelated,[])
   }
   const shot=name=>page.screenshot({path:join(output,'memaq-home-'+name+'.png')})
@@ -59,7 +71,7 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   await page.goto(base+'?pair='+token)
   await page.waitForSelector('#coinscape .float canvas')
   await page.waitForSelector('.launch-empty')
-  assert.equal(await page.locator('#launches .btn:visible, #pairs .btn:visible').count(),1)
+  assert.equal(await page.locator('#launches .btn:visible').count(),1)
   await page.evaluate(()=>document.fonts.ready)
   await noExplorer()
   assert.equal(await page.locator('#nav a[href="#launches"]').count(),1)
@@ -79,16 +91,19 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   assert.equal(new URL(page.url()).hash,'#launches')
   await page.click('.actions a[href="#earn"]')
   await page.waitForSelector('#earn + figure svg')
-  assert.match(await page.locator('#earn + figure').textContent(),/0.75 SOL/)
+  const capExample=await page.textContent('#discover + figure')
+  for(const label of ['$50K','$100K','2×'])assert.ok(capExample.includes(label),label)
+  assert.match(await page.textContent('#discover'),/market cap/i)
+  assert.equal((await page.textContent('#earn + figure')).match(/0\.50 SOL/g)?.length,2)
   assert.match(await page.locator('#fund + figure').textContent(),/PumpSwap pool/)
-  for(const id of ['fund','discover','earn','rewards','launches','pairs']){
+  for(const id of ['fund','discover','earn','rewards','launches']){
     await center('#'+id)
     if(['fund','discover','earn'].includes(id))assert.equal(await page.locator('#'+id+' + figure').evaluate(el=>getComputedStyle(el).opacity),'1')
     await shot(id)
   }
   const {allocate}=await import('./backend/rewards.mjs')
   const {allocations}=allocate(3e9,[1,2,3].map(weight=>({token:String(weight),weight})))
-  await page.click('#rewards details:nth-child(3) summary')
+  if(!await page.isVisible('.example-split'))await page.click('#rewards details:has(.example-split) summary')
   const expected=allocations.map(a=>[a.weight+'×',...[a.creatorLamports,a.buybackLamports].map(v=>(v/1e9).toFixed(2)+' SOL')])
   const split=()=>page.locator('.example-split tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells,c=>c.innerText)))
   assert.deepEqual(await split(),expected)
@@ -117,29 +132,46 @@ const output=process.platform==='darwin'?'/private/tmp':tmpdir()
   }
   console.log('Desktop and mobile menus, decorative sky, example split and no explorer, ticker or unrelated feeds passed')
   active=true
-  await page.goto(base+'?pair='+token+'&view=active#pairs')
-  await page.waitForSelector('#launches .launch-tile')
-  await page.waitForSelector('#registry-list .selected')
-  assert.equal(await page.locator('.registry-coin').count(),mints.length)
-  assert.equal(await page.locator('.registry-coin a[href*="/account/"]').count(),1)
-  assert.equal(await page.locator('.selected a:last-child').getAttribute('href'),'https://solscan.io/account/'+pool)
-  assert.match(await page.textContent('#registry-list'),/Pump curve/)
-  assert.match(await page.textContent('#registry-list'),/Pool unverified/)
-  await page.waitForSelector('.launch-tile:has-text("New coin")')
+  await page.goto(base+'?pair='+token+'&view=active#launches')
+  const selected=page.locator('#launches .launch-tile.selected')
+  await selected.locator('a[href*="/account/"]').waitFor()
+  assert.equal(await selected.getAttribute('title'),token)
+  assert.equal(await selected.locator('a[href*="/account/"]').getAttribute('href'),'https://solscan.io/account/'+pool)
+  assert.match(await selected.textContent(),/New coin/)
+  assert.match(await selected.textContent(),/2× estimated weight/)
+  assert.match(await selected.textContent(),/Cap .100K/)
+  assert.match(await selected.textContent(),/PumpSwap pool/)
+  const card=mint=>page.locator('.launch-tile[title="'+mint+'"]')
+  assert.match(await card(other).textContent(),/Pump curve/)
+  assert.equal(await card(other).locator('a[href*="pump.fun/coin/"]').getAttribute('href'),'https://pump.fun/coin/'+other)
+  assert.match(await card(third).textContent(),/Pool unverified/)
   await noExplorer()
   const cards=page.locator('#launches .launch-grid .launch-tile')
   assert.equal(await cards.count(),6)
   await fit()
   await page.click('.launch-heading button')
   assert.deepEqual(await cards.evaluateAll(rows=>rows.map(row=>row.title).sort()),[...mints].sort())
-  assert.doesNotMatch(await page.textContent('#launches'),/Unpaired coin/)
+  assert.equal(await cards.locator('a[href*="/account/"]').count(),1)
+  assert.doesNotMatch(await page.textContent('#launches'),/Unpaired coin|External pair/)
   await fit()
-  await center('#pairs')
+  await center('#launches')
   await shot('verified')
   partial=true
   await page.reload()
-  await page.waitForSelector('#registry-list .selected')
-  assert.doesNotMatch(await page.textContent('#registry-list'),/PumpSwap pool|Pump curve/)
+  await selected.filter({hasText:'Last verified on Pump'}).waitFor()
+  assert.doesNotMatch(await page.textContent('#launches'),/PumpSwap pool|Pump curve/)
+  assert.equal(await cards.locator('a[href*="/account/"]').count(),0)
+  // URL parameters, local cache and /api/index alone cannot establish platform membership.
+  history='empty'
+  await page.goto(base+'?pair='+external+'#launches')
+  await page.waitForSelector('#launches .launch-empty')
+  assert.equal(await cards.count(),0)
+  history='offline'
+  await page.reload()
+  await page.waitForSelector('#launches .launch-empty:has-text("Launches unavailable")')
+  assert.equal(await cards.count(),0)
+  history='full'
+  partial=false
   await page.setViewportSize({width:1280,height:820})
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto(base)

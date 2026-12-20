@@ -43,7 +43,10 @@ test('advertised 10 SOL example, exact conservation and no payout amplification'
   assert.throws(()=>allocate(0,entries))
   assert.throws(()=>allocate(5,entries))
   assert.throws(()=>allocate(500,[]))
-  assert.throws(()=>allocate(500,[{weight:4}]))
+  for(const weight of [0,-1,NaN,Infinity,'2',null])assert.throws(()=>allocate(500,[{weight}]))
+  const varied=allocate(7000,[0.5,1.5,5].map(weight=>({token:String(weight),weight})))
+  assert.deepEqual(varied.allocations.map(r=>r.creatorLamports),[250,750,2500])
+  assert.equal(allocate(18,[{weight:1e-8,token:'a'},{weight:2e-8,token:'b'}]).allocations[0].creatorLamports,3)
   for(const n of [16,17,20,1001,95832429,Number.MAX_SAFE_INTEGER]){
     const total=allocate(n,entries).allocations.reduce((n,a)=>n+BigInt(a.creatorLamports)+BigInt(a.buybackLamports),0n)
     assert.equal(total,BigInt(n))
@@ -71,7 +74,7 @@ test('treasury receipts, restarts, CA rotation, duplicate and stale wallet reque
       assert.equal(opts.lamports,500_000_000)
       return {slot:108,received:opts.kind==='buyback'?'109999':null}
     },
-    scan:async entries=>entries.map((r,i)=>({...r,weight:i+1,days:[]}))
+    scan:async entries=>entries.map((r,i)=>({...r,weight:i+1}))
   }
   let p=rewards(db,chain,cfg,deps)
   const api=(action,params={})=>p.admin({action,mint,...params},()=>current)
@@ -169,4 +172,129 @@ test('sponsorship covers only the verified original launch debit, excludes slot 
   assert.equal(p.ledger(mint).refunds[0].refundLamports,10000000)
   await assert.rejects(api('reserve'),/settled/)
   db.close()
+})
+
+function capFixture(db,size=3){
+  const entries=Array.from({length:size},(_,i)=>launch(12+i))
+  const quotes=new Map(entries.map(e=>[e.token,50000]))
+  const start=1800000000
+  let clock=start*1000,readCount=0
+  const transactions=new Map()
+  for(const e of entries){
+    const accounts=Array(17).fill(key(10))
+    accounts[0]=e.token
+    accounts[16]=mint
+    const data=solana.encodeSignature(Buffer.from([214,144,76,236,95,139,49,180,3,0,0,0,67,97,116,1,0,0,0,67]))
+    e.tx.blockTime=start
+    const ix={programId:'6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P',accounts,data}
+    transactions.set(e.signature,{slot:e.tx.slot,blockTime:start,meta:{err:null},
+      transaction:{signatures:[e.signature],message:{accountKeys:[...e.tx.transaction.message.accountKeys,
+        {signer:true,pubkey:e.token}],instructions:[ix]}}})
+  }
+  const chain=async(method,[id,opts])=>{
+    if(method==='getBalance')return {value:6000000000}
+    if(method==='getBlockHeight')return 100
+    assert.equal(method,'getTransaction')
+    assert.equal(opts.commitment,'finalized')
+    return transactions.get(id)
+  }
+  const deps={
+    now:()=>clock,
+    readSweep:async(_,args)=>({signature:args.signature,slot:1000,blockTime:start+1,feeLamports:10000000000}),
+    verifyFeeDeposit:async()=>({lamports:3000000000,sourceSlot:1000,slot:1002}),
+    readMarketCaps:async list=>{
+      assert.ok(list.length<=30)
+      readCount++
+      return new Map(list.map(e=>[e.token,{cap:quotes.get(e.token),source:'dexscreener',asOf:clock}]))
+    }
+  }
+  let program=rewards(db,chain,cfg,deps)
+  for(const e of entries)program.record(e)
+  return {
+    entries,quotes,transactions,
+    reset:()=>{program=rewards(db,chain,cfg,deps)},
+    advance:ms=>{clock+=ms},
+    api:(action,source=sourceSignature)=>program.admin({action,mint,sourceSignature:source,signature,expiry:155,
+      // Data from the request must never supply a weight.
+      weight:200,startCap:{cap:0.01},roundCap:{cap:999999}},()=>mint),
+    poll:()=>program.refreshCaps(mint),
+    reading:token=>program.reading(mint,token),
+    count:()=>readCount
+  }
+}
+test('server captures the first cap once and pins a fractional, uncapped split across restart, transfer and funding',async t=>{
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const f=capFixture(db)
+  await f.poll()
+  assert.equal(f.reading(key(12)).weight,1)
+  f.advance(61000)
+  for(const [i,cap] of [25000,100000,250000].entries())f.quotes.set(key(12+i),cap)
+  await f.poll()
+  assert.equal(f.reading(key(13)).weight,2)
+  const plan=await f.api('preview')
+  assert.equal(plan.totalWeight,7.5)
+  const a=plan.allocations.find(r=>r.token===key(13))
+  assert.equal(a.startCap.cap,50000)
+  assert.equal(a.roundCap.cap,100000)
+  assert.equal(a.creatorLamports,400000000)
+  assert.equal(a.buybackLamports,400000000)
+  assert.deepEqual(plan.allocations.map(r=>r.weight),[0.5,2,5])
+  f.advance(600000)
+  f.quotes.set(key(13),75000)
+  f.reset()
+  await f.poll()
+  assert.equal(f.reading(key(13)).weight,1.5)
+  const n=f.count()
+  assert.deepEqual(await f.api('preview'),plan)
+  await f.api('prepare-deposit')
+  const paid=await f.api('fund')
+  assert.equal(paid.allocations.find(r=>r.token===key(13)).weight,2)
+  assert.equal(f.count(),n)
+  const next=await f.api('preview',sig(121))
+  assert.equal(next.allocations.find(r=>r.token===key(13)).weight,1.5)
+})
+test('absent caps fail closed, retries preserve earlier baselines and check the original finalized quote',async t=>{
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const f=capFixture(db)
+  const first=f.entries[0],tx=f.transactions.get(first.signature)
+  f.quotes.delete(first.token)
+  await f.poll()
+  assert.equal(f.reading(first.token),undefined)
+  f.advance(2000)
+  tx.transaction.message.instructions[0].accounts[16]=key(9)
+  await assert.rejects(f.api('preview'),/finalize launch/)
+  tx.transaction.message.instructions[0].accounts[16]=mint
+  await assert.rejects(f.api('preview'),/Market cap unavailable/)
+  assert.equal(db.prepare('SELECT count(*) n FROM cap_rounds').get().n,0)
+  assert.equal(db.prepare('SELECT count(*) n FROM reward_locks').get().n,0)
+  f.advance(61000)
+  f.quotes.set(first.token,75000)
+  f.quotes.set(key(13),100000)
+  await f.poll()
+  const plan=await f.api('preview')
+  assert.equal(plan.allocations.find(r=>r.token===first.token).startCap.cap,75000)
+  assert.equal(plan.allocations.find(r=>r.token===key(13)).weight,2)
+  f.advance(301000)
+  assert.equal(f.reading(first.token),undefined)
+  f.quotes.set(first.token,0)
+  await assert.rejects(f.api('preview',sig(128)),/Market cap unavailable/)
+})
+test('launch confirmation and price batches resume without partial funding or reusing a previous sweep',async t=>{
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const f=capFixture(db,32)
+  await f.poll()
+  await f.poll()
+  f.advance(1500)
+  f.quotes.set(key(43),150000)
+  for(const expected of [12,24,30]){
+    const step=await f.api('preview')
+    assert.deepEqual(step,{inProgress:true,count:32,checked:expected})
+  }
+  const result=await f.api('preview')
+  assert.equal(result.totalWeight,34)
+  assert.equal(result.allocations.length,32)
+  assert.equal(result.allocations.find(e=>e.token===key(43)).weight,3)
 })

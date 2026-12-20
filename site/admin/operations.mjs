@@ -1,5 +1,5 @@
 import {config,request} from '../registry.mjs?v=11'
-import {proof,showRound,sol,el,short} from '../rounds.mjs?v=3'
+import {proof,showRound,sol,el,short} from '../rounds.mjs?v=4'
 
 const $=id=>document.getElementById(id)
 const list=$('round-list'),source=$('source'),deposit=$('deposit-id'),fieldset=$('commands')
@@ -192,7 +192,7 @@ async function calculate(action){
   for(;;){
     const result=await api(action,{sourceSignature:source.value.trim(),signature:deposit.value.trim()})
     if(!result.inProgress)return result
-    report('Scanning verified fee days · '+result.checked+' of '+result.count+' launches complete')
+    report('Checking launches and market caps · '+result.checked+' of '+result.count+' launches complete')
     await sleep(1500)
   }
 }

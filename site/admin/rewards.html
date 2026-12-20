@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Manage reward rounds · MEMAQ</title>
 <link rel="icon" href="../symbol.svg"><link rel="stylesheet" href="../fonts.css">
-<link rel="stylesheet" href="../memaq.css?v=10"><link rel="stylesheet" href="../rounds.css">
+<link rel="stylesheet" href="../memaq.css?v=10"><link rel="stylesheet" href="../rounds.css?v=2">
 <link rel="stylesheet" href="../notice.css">
 </head>
 <body class="rounds">
@@ -27,7 +27,7 @@
 <p id="accounts"></p>
 <details>
 <summary>Collect and fund a new round</summary>
-<p>Use the main creator wallet. The collection withdraws the entire creator vault for the selected venue. Only the fee swept from this mint counts. Wait for the transaction to finalize before checking it.</p>
+<p>Use the main creator wallet. The collection withdraws the entire creator vault for the selected venue. Only the fee swept from this mint counts. Wait for finalization. Review each coin’s starting and current USD market caps before signing the deposit. The first complete calculation locks the values for this collection.</p>
 <label>Fee source<select id="venue"><option value="curve">Pump bonding curve · SOL</option><option value="amm">PumpSwap pool · WSOL to SOL</option></select></label>
 <p>PumpSwap collection requires a creator wallet without a wrapped SOL account. It unwraps the proceeds in the same transaction.</p>
 <button class="control" id="collect">Review collection</button>
@@ -55,5 +55,5 @@
 <dialog id="wallet-dialog" aria-labelledby="wallet-title">
 <div class="row"><h2 id="wallet-title">Connect Wallet</h2><button class="close" aria-label="Close">×</button></div>
 <p id="wallet-info"></p><div id="wallet-list"></div><p id="wallet-status" role="status"></p></dialog>
-<script src="../wallet.js"></script><script type="module" src="operations.mjs?v=3"></script>
+<script src="../wallet.js"></script><script type="module" src="operations.mjs?v=4"></script>
 </body></html>

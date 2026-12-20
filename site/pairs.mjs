@@ -1,91 +1,37 @@
 import {config,registry,validMint} from './registry.mjs?v=11'
-import {showLaunches} from './history.mjs?v=11'
+import {showLaunches} from './history.mjs?v=12'
 
-const byId=id=>document.getElementById(id)
-const status=byId('registry-status'),list=byId('registry-list'),more=byId('more-pairs')
-const short=mint=>mint.slice(0,6)+'…'+mint.slice(-6)
-const requested=new URLSearchParams(location.search).get('pair')
-let generation=0,limit=8,registered=[]
-
-function node(tag,text){
-  const el=document.createElement(tag)
-  el.textContent=text
-  return el
-}
-function external(url,text){
-  const a=node('a',text+' ↗')
-  a.href=url
-  a.target='_blank'
-  a.rel='noopener noreferrer'
-  return a
-}
-function row({mint,symbol,venue,address}){
-  const element=node('div','')
-  element.className='registry-coin'
-  element.classList.toggle('selected',requested===mint)
-  const ticker=node('strong',symbol?'$'+symbol+' / $MEMAQ':short(mint)+' / $MEMAQ')
-  ticker.title=mint
-  element.append(ticker,external('https://solscan.io/token/'+mint,short(mint)),node('span',venue),
-    address?external('https://solscan.io/account/'+address,'View pool'):external('https://pump.fun/coin/'+mint,'View on Pump'))
-  return element
-}
-function draw(){
-  list.replaceChildren(...registered.slice(0,limit).map(row))
-  more.hidden=registered.length<=limit
-}
-function publish(cfg,rows){
-  registered=rows
-  draw()
-  showLaunches(cfg,rows).catch(()=>{})
-}
-async function board(){
-  const current=++generation
-  try{
-    const cfg=await config()
-    if(current!==generation)return
-    if(!cfg.ca){
-      publish(cfg,[])
-      status.textContent='Verified Pump launches and their PumpSwap pools will appear here after launch.'
-      return
+// An index entry describes the venue. Only the launch history can add a card.
+async function venues(cfg){
+  const entries=new Map()
+  let after
+  do{
+    const data=await registry(cfg,after)
+    const pools=new Map(data.pools.filter(p=>p.venue==='PumpSwap'&&p.quote===cfg.ca&&
+      validMint(p.address)&&p.tokenReserve>0&&p.memaqReserve>0).map(p=>[p.token,p.address]))
+    for(const {token,complete,name,symbol} of data.launches){
+      if(!validMint(token)||token===cfg.ca||typeof complete!=='boolean')continue
+      const address=complete?pools.get(token):undefined
+      const venue=address?'PumpSwap pool':data.partial?'Last verified on Pump':complete?'Pool unverified':'Pump curve'
+      entries.set(token,{venue,address,name,symbol})
     }
-    if(!list.children.length)status.textContent='Checking Pump launches and PumpSwap pools…'
-    const entries=new Map()
-    let after,partial=false
-    do {
-      const data=await registry(cfg,after)
-      if(current!==generation)return
-      const pools=new Map(data.pools.filter(p=>p.venue==='PumpSwap'&&p.quote===cfg.ca&&
-        validMint(p.address)&&p.tokenReserve>0&&p.memaqReserve>0).map(p=>[p.token,p]))
-      for(const launch of data.launches){
-        const {token:mint,complete}=launch
-        if(!validMint(mint)||mint===cfg.ca||typeof complete!=='boolean')continue
-        const address=complete&&pools.get(mint)?.address
-        const venue=address?'PumpSwap pool':data.partial?'Last verified on Pump':complete?'Curve complete · Pool unverified':'Pump curve'
-        entries.set(mint,{mint,venue,address,symbol:launch.symbol,name:launch.name})
-      }
-      partial||=data.partial
-      if(data.next&&(!validMint(data.next)||data.next<=after))throw Error('Invalid cursor')
-      after=data.next
-    }while(after)
-    // Deep links can only highlight a pair that was already verified.
-    const rows=[...entries.values()]
-    if(entries.has(requested))rows.unshift(...rows.splice(rows.indexOf(entries.get(requested)),1))
-    publish(cfg,rows)
-    status.textContent=(rows.length?rows.length+(rows.length===1?' pair':' pairs')+' with the official $MEMAQ mint. ':'No verified $MEMAQ pairs to display. ')+
-      (partial?'Some live checks are unavailable. ':'')+
-      (validMint(requested)&&!entries.has(requested)?'The requested mint is not in this list.':'')
-  }catch{
-    if(current!==generation)return
-    publish({ca:'',api:''},[])
-    status.textContent='We couldn’t verify the registry right now. Try again later.'
-  }
+    if(data.next&&(!validMint(data.next)||data.next<=after))throw Error('Invalid cursor')
+    after=data.next
+  }while(after)
+  return entries
 }
-window.addEventListener('pageshow',e=>{if(e.persisted)board()})
+
+let generation=0
+async function refresh(){
+  const current=++generation
+  const cfg=await config().catch(()=>null)
+  if(current===generation)await showLaunches(cfg,venues)
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 window.addEventListener('mint-changed',()=>{
-  limit=8
-  publish({ca:'',api:''},[])
-  board()
+  // Invalidate the previous mint's in-flight history and pool lookups immediately.
+  showLaunches({ca:'',api:''})
+  refresh()
 })
-more.onclick=()=>{limit+=20;draw()}
-board()
-setInterval(()=>{if(!document.hidden)board()},90000)
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},90000)

@@ -39,7 +39,7 @@ function seed(curve){
   vm.airdrop(creator,1_000_000_000n)
   vm.warpToSlot(BigInt(slot))
   const clock=vm.getClock()
-  clock.unixTimestamp=1_800_000_000n
+  clock.unixTimestamp=BigInt(Math.floor(Date.now()/1000))
   vm.setClock(clock)
 }
 

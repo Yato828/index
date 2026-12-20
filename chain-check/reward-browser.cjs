@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict')
 const {once}=require('node:events')
 const {randomBytes}=require('node:crypto')
-const {chromium}=require('playwright')
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname,require('node:path').join(process.env.HOME||'','.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}))
 const {creator,treasury,mint,rpc,receipts,balance,setup}=require('./fee-flow.cjs')
 
 async function run(){
@@ -12,7 +12,9 @@ async function run(){
   const {sponsor,launch,sign,address}=await setup()
   const origins=new Set()
   const password=randomBytes(24).toString('hex')
-  const app=createRegistry({origins,password,mint,inspect:inspectPair,rewardConfig:{mint,creator,treasury,sponsor},chain:rpc})
+  // This mint exists only in the local VM. Inject market data for the server.
+  const readMarketCaps=async entries=>new Map(entries.map(e=>[e.token,{cap:50000,source:'pump',asOf:Date.now()}]))
+  const app=createRegistry({origins,password,mint,readMarketCaps,inspect:inspectPair,rewardConfig:{mint,creator,treasury,sponsor},chain:rpc})
   app.listen(0,'127.0.0.1')
   await once(app,'listening')
   const origin='http://127.0.0.1:'+app.address().port

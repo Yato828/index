@@ -28,7 +28,7 @@ async function bodyOf(req) {
   throw bad(400,'Send only the token mint')
 }
 
-export function createRegistry({rewardConfig={},mint='', filename=':memory:', inspect, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
+export function createRegistry({rewardConfig={},readMarketCaps,mint='', filename=':memory:', inspect, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
   if(publicOrigin&&(new URL(publicOrigin).origin!==publicOrigin||!publicOrigin.startsWith('https://')||publicOrigin.length>110))throw Error('Set an HTTPS PUBLIC_ORIGIN without a trailing slash')
   if(mint && !pumpMint(mint)) throw Error('Invalid MEMAQ mint')
   const db=new DatabaseSync(filename)
@@ -42,7 +42,7 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
     complete=excluded.complete, observed=excluded.observed
     WHERE excluded.observed > launches.observed`)
   const media=mediaStore(db,publicOrigin)
-  const program=rewards(db,chain,rewardConfig)
+  const program=rewards(db,chain,rewardConfig,{readMarketCaps})
   const check=inspect|| (async (token,quote)=>{
     const {inspectPairs}=await import('../site/pump-bundle.js')
     return (await inspectPairs([token],quote,chain))[0]
@@ -143,7 +143,11 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
         const after=url.searchParams.get('after')||''
         if(after&&!validMint(after))throw bad(400,'Invalid cursor')
         if(chain===rpc)void feed.metadata()
-        return reply(200,{mint,...feed.page(after)})
+        const page=feed.page(after)
+        for(const row of page.coins){
+          if(row.launched&&row.paired)row.market=program.reading(mint,row.mint)
+        }
+        return reply(200,{mint,...page})
       }
       if(route==='POST /api/intent'||route==='POST /api/launch'){
         if(!mint)throw bad(503,'MEMAQ mint pending')
@@ -200,6 +204,9 @@ export function createRegistry({rewardConfig={},mint='', filename=':memory:', in
   })
   const tasks=[]
   if(background){
+    const refreshCaps=()=>program.refreshCaps(manager.mint).catch(()=>console.warn('Market cap refresh deferred'))
+    refreshCaps()
+    tasks.push(setInterval(refreshCaps,5000))
     tasks.push(setInterval(()=>recover.tick(currentFeed),5000))
     tasks.push(setInterval(()=>program.reconcile(()=>manager.mint).catch(()=>console.warn('Receipt verification unavailable')),15000))
     tasks.push(setInterval(()=>currentFeed.metadata(),60000))

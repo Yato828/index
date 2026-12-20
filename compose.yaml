@@ -10,6 +10,8 @@ services:
       MEMAQ_REWARDS_MINT: ${MEMAQ_REWARDS_MINT:-}
       MEMAQ_FEE_CREATOR: ${MEMAQ_FEE_CREATOR:-}
       MEMAQ_TREASURY: ${MEMAQ_TREASURY:-}
+      PUMP_API_KEY: ${PUMP_API_KEY:-}
+      JUPITER_API_KEY: ${JUPITER_API_KEY:-}
       TRUST_PROXY: "1"
       SOLANA_RPC: ${SOLANA_RPC:-https://solana-rpc.publicnode.com}
     volumes:

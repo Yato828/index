@@ -24,8 +24,9 @@ async function seed(filename){
     put.run(mint,owner,token,launch.signature,launch.name,launch.symbol,100)
     put.run('',owner,key(7),signature(3),'SOL Launch','TEST',101)
     const sourceBlockTime=Math.floor(Date.now()/1000)
-    const days=[{day:Math.floor(sourceBlockTime/86400)-1,signature:signature(4),fee:100}]
-    const plan={...allocate(300000000,[{...launch,weight:2,days}]),sourceBlockTime,sourceSlot:200,feeLamports:1e9}
+    const startCap={asOf:sourceBlockTime*1000-10000,cap:50000,source:'pump'}
+    const roundCap={asOf:sourceBlockTime*1000,cap:100000,source:'dexscreener'}
+    const plan={...allocate(300000000,[{...launch,weight:2,startCap,roundCap}]),sourceBlockTime,sourceSlot:200,feeLamports:1e9}
     db.prepare(`INSERT INTO reward_rounds
       (id,mint,treasury,creator,sourceSignature,signature,depositSlot,createdAt,plan)
       VALUES (1,?,?,?,?,?,?,?,?)`).run(mint,treasury,creator,signature(5),signature(6),201,Date.now(),JSON.stringify(plan))
@@ -111,6 +112,9 @@ async function run(){
     await page.waitForSelector('#detail .entry')
     assert.match(await page.textContent('#detail > p'),/1 launch$/)
     assert.match(await page.textContent('#detail'),/2×/)
+    assert.equal(await page.locator('#detail .cap-point time').count(),2)
+    assert.match(await page.textContent('#detail'),/Start \$50,000Pump\.fun/)
+    assert.match(await page.textContent('#detail'),/Round \$100,000DEX Screener/)
     assert.match(await page.textContent('#detail'),/0\.15 SOL/)
     assert.equal(await page.locator('#detail .entry a:has-text("Paid")').count(),1)
     assert.equal(await page.locator('#detail .entry small:has-text("Pending")').count(),1)

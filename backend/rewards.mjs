@@ -1,6 +1,6 @@
 import {validMint} from '../site/pools.mjs'
 import {launchCost} from './sponsorship.mjs'
-import {activityScanner} from './reward-scan.mjs'
+import {marketWeights} from './reward-scan.mjs'
 import {readSweep,verifyFeeDeposit} from './fee-evidence.mjs'
 
 export const bps=3000,freeLaunches=100
@@ -17,13 +17,25 @@ function atomic(db,task){
 export function allocate(lamports,entries){
   check(entries.length>0,'No eligible launches before this sweep.')
   check(Number.isSafeInteger(lamports)&&lamports>0,'No distributable balance')
-  check(entries.every(e=>[1,2,3].includes(e.weight)),'Invalid weight')
-  const totalWeight=entries.reduce((n,e)=>n+e.weight,0)
-  const rows=entries.map(e=>{
-    const units=BigInt(lamports)*BigInt(e.weight)
-    return {...e,amount:Number(units/BigInt(totalWeight)),rem:Number(units%BigInt(totalWeight))}
+  // Align the decimal weights as integers before multiplying by lamports.
+  // This handles fractional ratios and scientific notation without taking
+  // a floating-point remainder or imposing a ceiling on project growth.
+  const parts=entries.map(({weight})=>{
+    check(Number.isFinite(weight)&&weight>0,'Invalid weight')
+    const [value,exp='0']=String(weight).split('e')
+    const [whole,frac='']=value.split('.')
+    return {digits:BigInt(whole+frac),exponent:Number(exp)-frac.length}
   })
-  rows.sort((a,b)=>b.rem-a.rem||a.token.localeCompare(b.token,'en'))
+  const scale=parts.reduce((n,p)=>Math.min(n,p.exponent),0)
+  const weights=parts.map(p=>p.digits*10n**BigInt(p.exponent-scale))
+  const total=weights.reduce((n,w)=>n+w,0n)
+  const totalWeight=Number(String(total)+'e'+scale)
+  check(Number.isFinite(totalWeight),'Invalid total weight')
+  const rows=entries.map((e,i)=>{
+    const units=BigInt(lamports)*weights[i]
+    return {...e,amount:Number(units/total),rem:units%total}
+  })
+  rows.sort((a,b)=>a.rem===b.rem?a.token.localeCompare(b.token,'en'):a.rem>b.rem?-1:1)
   let remainder=lamports-rows.reduce((n,r)=>n+r.amount,0)
   const allocations=rows.map(({amount,rem,signature,slot,mint,...row})=>{
     if(remainder>0){amount++;remainder--}
@@ -37,7 +49,6 @@ export function rewards(db,chain,config={},dependencies={}){
   const {creator='',treasury='',mint:bound='',sponsor=''}=config
   const sweepRead=dependencies.readSweep||readSweep
   const depositRead=dependencies.verifyFeeDeposit||verifyFeeDeposit
-  const scan=dependencies.scan||activityScanner(db,chain,[treasury,creator,sponsor].filter(Boolean))
   const enabled=mint=>!!mint&&mint===bound&&[bound,creator,treasury].every(validMint)&&new Set([creator,treasury,bound]).size===3
   db.exec(`CREATE TABLE IF NOT EXISTS launch_entries(
     ordinal INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL,signature TEXT UNIQUE NOT NULL,
@@ -49,6 +60,8 @@ export function rewards(db,chain,config={},dependencies={}){
     item TEXT PRIMARY KEY,signature TEXT UNIQUE,expiry INTEGER,at INTEGER) STRICT;
     CREATE TABLE IF NOT EXISTS reward_receipts(
     item TEXT PRIMARY KEY,signature TEXT UNIQUE,slot INTEGER,received TEXT) STRICT;`)
+  const caps=marketWeights(db,chain,dependencies)
+  const scan=dependencies.scan||caps.scan
   const enroll=db.prepare('INSERT OR IGNORE INTO launch_entries(token,signature,mint,creator,name,symbol,slot) VALUES(?,?,?,?,?,?,?)')
   const rows=db.prepare('SELECT * FROM launch_entries WHERE mint=? AND slot<? ORDER BY ordinal')
   const count=db.prepare('SELECT count(*) n FROM launch_entries')
@@ -62,7 +75,8 @@ export function rewards(db,chain,config={},dependencies={}){
     const signer=tx.transaction.message.accountKeys[0]
     if(!signer?.signer||!validMint(signer.pubkey)||tx.transaction.signatures?.[0]!==signature||!sig(signature))return
     const matched=signer.pubkey!==treasury&&quote&&info.quote===quote&&pair?.matched&&pair.creator===signer.pubkey
-    enroll.run(token,signature,matched?quote:'',signer.pubkey,info.name,info.symbol,tx.slot)
+    const inserted=enroll.run(token,signature,matched?quote:'',signer.pubkey,info.name,info.symbol,tx.slot)
+    if(matched&&inserted.changes)caps.track(signature,tx.blockTime)
   }
   function round(data,priv=false){
     if(!data)return null
@@ -249,5 +263,5 @@ export function rewards(db,chain,config={},dependencies={}){
       if(error.code!==409&&error.code!==422)console.warn('Receipt review deferred',pending.signature)
     }
   }
-  return {record,overview,enrollment,ledger,admin,reconcile}
+  return {record,overview,enrollment,ledger,admin,reconcile,refreshCaps:caps.refresh,reading:caps.reading}
 }

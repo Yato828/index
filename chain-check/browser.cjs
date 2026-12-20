@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname,require('node:path').join(process.env.HOME||'','.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}))
 const assert=require('node:assert/strict')
 const {once}=require('node:events')
 const {randomBytes}=require('node:crypto')
@@ -68,7 +68,7 @@ const quote='4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump'
   assert.equal(stats.eligible,1)
   assert.equal(stats.freeRemaining,99)
   assert.equal(stats.latest,null)
-  await p.waitForSelector('#launch-result:has-text("Verified launch #1. Base weight 1×")')
+  await p.waitForSelector('#launch-result:has-text("Verified launch #1. Market cap sets your fee weight")')
   const [coin]=history.coins
   assert.equal(coin.name,'Integration')
   assert.equal(coin.symbol,'TEST')
@@ -78,6 +78,13 @@ const quote='4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump'
   assert.ok(coin.icon.startsWith(origin+'/api/media/'))
   const image=await context.request.get(actual+new URL(coin.icon).pathname)
   assert.deepEqual(await image.body(),require('node:fs').readFileSync('site/tokens/wif.webp'))
+  await p.click('#launch-result a[href$="#launches"]')
+  const tile=p.locator('#launches .launch-tile.selected')
+  await tile.waitFor()
+  assert.equal(await tile.getAttribute('title'),coin.mint)
+  assert.match(await tile.textContent(),/Integration/)
+  assert.equal(await p.locator('#launches .launch-tile').count(),1)
+  assert.equal(await p.locator('#pairs').count(),0)
   assert.deepEqual(errors,[])
   console.log('Chrome UI → metadata → signed Pump pair → lost RPC response → SQLite launch with correct image passed')
  }finally{await browser.close();api.closeAllConnections();api.close()}
