@@ -87,8 +87,6 @@
 .waiver-strip>span{color:var(--sub);font-size:14px;border-left:var(--line);padding-left:12px}
 .waiver-strip a:hover,.steps a{text-decoration:underline;text-underline-offset:3px}
 #first-100{scroll-margin-top:30vh}
-.your-mark{display:grid;place-items:center;background:linear-gradient(130deg,#67c9ff,#164de3);width:62px;height:62px;border:3px solid white;border-radius:50%;box-shadow:0 6px 20px #1359f52b}
-.your-mark svg{color:white;width:36px;height:36px;fill:white}
 #launches{padding-top:clamp(40px,5vw,72px)}
 @media(max-width:760px){
  .waiver-strip{display:block;font-size:15px;padding:13px 8px}

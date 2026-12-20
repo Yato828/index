@@ -19,14 +19,14 @@
 <link rel="preload" as="image" href="wordmark.svg">
 <link rel="preload" as="font" href="fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="memaq.css?v=10">
+<link rel="stylesheet" href="memaq.css?v=11">
 <link rel="stylesheet" href="launches.css?v=11">
 <script>
 if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.replace('launchpad.html'+location.hash)
 </script>
-<link rel="stylesheet" href="pairing-story.css?v=3">
+<link rel="stylesheet" href="pairing-story.css?v=4">
 <link rel="stylesheet" href="address.css?v=2">
-<link rel="stylesheet" href="rewards.css?v=5">
+<link rel="stylesheet" href="rewards.css?v=6">
 <link rel="stylesheet" href="notice.css">
 </head>
 <body>
@@ -38,7 +38,6 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
   <symbol viewBox="0 0 24 24" id="out"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol viewBox="0 0 24 24" id="close"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   <symbol viewBox="0 0 24 24" id="menu"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
-  <symbol viewBox="0 0 24 24" id="star"><path fill="currentColor" stroke="none" d="M12 0C13.5 8 16 10.5 24 12 16 13.5 13.5 16 12 24 10.5 16 8 13.5 0 12 8 10.5 10.5 8 12 0"/></symbol>
 </svg>
 <header>
   <div class="wrap top">
@@ -97,20 +96,20 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       <article class="current">
         <div id="fund" class="chapter">
           <a href="#discover">01 / 03 &nbsp; Launch with $MEMAQ ↓</a>
-          <h2>Your coin, your creator fees</h2>
-          <p>Launch here and earn creator fees in <b>$MEMAQ</b> on eligible trades. You keep those fees in full. Your share of our SOL fees comes on top.</p>
+          <h2>Keep your creator fees</h2>
+          <p>Launch your coin paired with <b>$MEMAQ</b>. When eligible trades generate creator fees, you keep them in full. You can also earn SOL from the fee index.</p>
           <p>Trading starts on the Pump bonding curve. If your coin graduates and migrates, the pair moves to its own <b>PumpSwap pool</b>.</p>
           <a class="btn primary" href="launchpad.html#/launch">Start a launch <svg><use href="#out"/></svg></a>
         </div>
-        <figure aria-label="Your new token pairs with $MEMAQ on Pump. A PumpSwap pool follows migration."></figure>
+        <figure aria-label="Your new coin pairs with $MEMAQ. Your wallet receives creator fees in $MEMAQ on eligible trades."></figure>
       </article>
       <article>
         <div id="discover" class="chapter">
           <a href="#earn">02 / 03 &nbsp; Grow your share ↓</a>
           <h2>2× market cap<br> 2× fee weight</h2>
-          <p>Say your coin starts at <b>$50,000</b> and reaches <b>$100,000</b>. Your weight doubles. You get twice the allocation of a 1× project in the same funded round.</p>
-          <p>At $250,000 your weight is <b>5×</b>. At $25,000 it’s <b>0.5×</b>. Your weight follows your market cap in both directions.</p>
-          <small>We divide your market cap at the round snapshot by the first market cap recorded after launch. The amount you receive depends on the round’s budget and total weight.</small>
+          <p>Your coin starts at <b>$50,000</b>. At <b>$100,000</b> your weight doubles. In the same funded round, your project gets twice the allocation of a 1× project.</p>
+          <p>At $250,000 your weight is <b>5×</b>. If your cap falls to $25,000 it’s <b>0.5×</b>.</p>
+          <small>We divide your market cap at the round snapshot by the first cap recorded after launch.</small>
         </div>
         <figure aria-label="A rise in market cap from $50,000 to $100,000 gives your coin a 2× weight in the fee index."></figure>
       </article>
@@ -118,8 +117,8 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
         <div id="earn" class="chapter">
           <a href="#rewards">03 / 03 &nbsp; Example round ↓</a>
           <h2>SOL for you<br> Buybacks for your&nbsp;coin</h2>
-          <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees. Funding a round with <b>30%</b> puts <b>3 SOL</b> up for distribution.</p>
-          <p>Three projects have weights of 1×, <b>2×</b> and 3×. Your 2× gives you two of six shares, worth <b>1 SOL</b> in total. That’s <b>0.50 SOL for you</b> and <b>0.50 SOL for buybacks</b> on top of your coin’s creator fees.</p>
+          <p>Say $MEMAQ collects <b>10 SOL</b> in creator fees. We put <b>30%</b> into the round. That gives three launches <b>3 SOL</b> to share.</p>
+          <p>With weights of 1×, <b>2×</b> and 3×, your project gets two of six shares. That’s <b>1 SOL</b>, split evenly between your wallet and a budget to buy your coin.</p>
           <small>Illustration only. Actual amounts depend on funding and total weight. Payments need treasury approval. Purchases also need liquidity.</small>
         </div>
         <figure aria-label="Example only. At 2× out of six shares, 1 SOL of a 3 SOL round goes to your project, split evenly between your wallet and your buyback budget."></figure>
@@ -130,9 +129,12 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
     <div class="wrap wheel-layout" id="rewards">
       <div class="story">
         <div class="cycle" aria-hidden="true">
-          <span class="your-mark"><svg><use href="#star"/></svg></span>
-          <span class="flow"><i></i><i></i></span>
-          <img class="pool-mark" src="avatar.png?v=3" alt="">
+          <canvas width="180" height="180"></canvas>
+          <svg viewBox="0 0 100 56">
+            <path d="M4 20Q48 -5 94 20L86 6M94 20L79 22"/>
+            <path d="M96 36Q52 61 6 36L14 50M6 36L21 34"/>
+          </svg>
+          <canvas width="180" height="180"></canvas>
         </div>
         <h2 id="reward-title">The MEMAQ flywheel</h2>
         <p>Each new pair gives $MEMAQ holders another coin to trade. As $MEMAQ collects more SOL creator fees, the budget for paired launches can grow. <b>30% of a verified collection</b> funds each round.</p>
@@ -194,9 +196,9 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 <script type="module" src="project.js?v=12"></script>
 <script src="wallet.js"></script>
 <script src="memaq.js?v=13"></script>
-<script type="module" src="sky.js?v=8"></script>
+<script type="module" src="sky.js?v=9"></script>
 <script type="module" src="pairs.mjs?v=14"></script>
-<script type="module" src="pairing-story.mjs?v=11"></script>
+<script type="module" src="pairing-story.mjs?v=12"></script>
 <script type="module" src="rewards.mjs?v=4"></script>
 </body>
 </html>

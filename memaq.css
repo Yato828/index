@@ -66,9 +66,6 @@ dialog{background:white;box-shadow:var(--shadow)}
 .story p,details p,dialog p{margin:16px 0;font-size:18px;line-height:1.55;color:#405372;letter-spacing:-.02em}
 .story p a{text-decoration:underline}
 .story .btn{margin-top:26px}
-.cycle{display:flex;margin-bottom:22px}
-.cycle img{width:48px;height:48px;object-fit:cover;border-radius:50%;margin-left:-7px;border:3px solid #f1f7ff;transition:transform .32s}
-.cycle img:first-child{background:white;padding:7px;margin-left:0;object-fit:contain}
 .steps{align-self:center}
 details{border-top:1px solid #cad8ed}
 details:last-child{border-bottom:1px solid #cad8ed}
@@ -194,20 +191,9 @@ nav a:hover:after{scale:1}
 .steps details[open] summary:before{background:var(--blue);color:white;transform:scale(1.05)}
 .steps summary:hover{color:var(--blue)}
 .steps p{padding-left:48px}
-.cycle{position:relative;display:flex;align-items:center;margin:0 0 25px;height:64px}
-.cycle img,.cycle img:first-child{background:#fff;width:54px;height:54px;padding:0;object-fit:cover;border:3px solid white;box-shadow:0 6px 16px #14497b1a;margin:0}
-.cycle .pool-mark{width:64px;height:64px;box-shadow:0 6px 20px #1359f52b,0 0 0 7px #ffffff67}
-.flow{display:block;width:clamp(84px,9vw,156px);height:20px;margin:0 18px 0 13px;position:relative}
-.flow i{height:1px;background:#91bafa;position:absolute;inset:0 0 auto}
-.flow i+ i{top:100%;rotate:180deg}
-.flow i:after{content:"";position:absolute;inset:-3px auto auto 0;width:7px;height:7px;background:var(--blue);box-shadow:0 0 0 4px #1359f523;border-radius:50%;animation:flow 2.2s infinite cubic-bezier(.31,.03,.62,1)}
-.flow i:before{content:"";position:absolute;right:0;top:-3px;border:solid #689ceb;border-width:1px 1px 0 0;width:6px;height:6px;rotate:45deg}
-@keyframes flow{0%{left:0;opacity:0}18%,82%{opacity:1}100%{left:94%;opacity:0}}
 @media(max-width:760px){
  #flywheel:before{background-size:auto 100%;height:45%;opacity:.54}
  .steps p{padding-left:0}.steps summary{gap:10px}
- .cycle{justify-content:flex-start;transform:scale(.8);transform-origin:left;margin-bottom:12px}
- .flow{flex-shrink:0}
 }
 @media(prefers-reduced-motion:reduce){
  #flight{display:none}.motion-in{animation:none}
