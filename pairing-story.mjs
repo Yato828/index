@@ -22,7 +22,6 @@ const scenes = [
    <ellipse cx="270" cy="294" rx="125" ry="41" class="ripple"/>
    <path fill="#1359f5" d="M166 262v38a104 33 0 0 0 208 0v-38Z"/>
    <ellipse cx="270" cy="262" rx="104" ry="33" fill="white" stroke="#1359f5" stroke-width="3"/>
-   ${coin('wif',245,253,26)}${coin('MEMAQ',295,253,26)}
    <text x="270" y="316" fill="white">Raydium pool</text>`,
   `<circle cx="270" cy="184" r="145" class="orbit"/>
    ${[['wif',92,94],['bonk',448,94],['pengu',92,272],['popcat',448,272]].map(([name,x,y],i)=>
