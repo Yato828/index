@@ -33,12 +33,24 @@ The history uses the same SQLite file. A background metadata lookup on history r
 
 A missing response or a partial scan does not prove that no pair exists. A completed curve does not establish a current PumpSwap reserve. A Raydium match represents indexed reserves and can lag. Neither result proves a project's identity, who owns LP shares or a right to receive money. Rate-limited endpoints may be temporarily unavailable. Pump evidence is collected on submitted addresses, without a historical event crawler.
 
-Personal indices are independent of the registry. The first complete Jupiter market-cap snapshot for one to five mints is the 1× baseline. The product of cap ratios is shown separately from manual multipliers. Fees accrue at trading venues. The registry does not sign transactions, route fees, issue rewards or hold user funds.
+Personal indices are independent of the registry. The first complete Jupiter market-cap snapshot for one to five mints is the 1× baseline. The product of cap ratios is shown separately from manual multipliers. Fees accrue at trading venues. The registry records verified reward rounds. Only the connected wallets sign and send transactions.
+
+## Fee index
+
+See [operator instructions](../DEPLOY.md) for setup, funding and recovery. Only a submitted, verified platform launch with the official Pump quote and its creator as fee payer qualifies. The API links an intent to a mint and its transaction, without proving a unique human or exclusive use of the site. Previous historical entries without a verified creation signature do not qualify automatically. Wallet exclusions cannot prevent all coordinated activity.
+
+- `GET /api/rewards?mint=QUOTE` reports configuration, global launch counts, sponsorship and the latest funded allocation. Pass `token=BASE` for an individual launch number and its base eligibility.
+- `GET /api/reward-rounds?mint=QUOTE&id=N` reports a funded round and receipt signatures. Omit the ID for the latest. Public addresses, transaction signatures and eligible fee days can be verified independently. An allocation is a record in SQLite. Funds remain under treasury control.
+- `POST /api/admin/rewards` requires the current `mint`, `password` and `action`. The admin page uses `status`, `preview`, `prepare-deposit`, `check-deposit`, `fund`, `cost`, `reserve` and `settle`. Signing happens in the browser. The password alone cannot move funds.
+- Each mint-specific SOL sweep from Pump v3 or PumpSwap v2 funds at most one round. Only the exact subsequent 30% deposit qualifies. All calculations use lamports. Largest remainders distribute rounding differences, with any odd lamport in a project's split going to the buyback.
+- A qualifying project starts at one share. The scanner checks finalized trades in the preceding 604800 seconds, one extra share per distinct UTC date, up to two. Creator and program wallets are excluded. Supported sources are Pump TradeEvent and signed buy_v2, buy_exact_quote_in_v2 or sell_v2 events from the canonical token-quoted PumpSwap pool. Unsupported legacy AMM and standalone multi-hop instructions are excluded. Only fee evidence affects weighting. A project's own fees stay with its creator.
+- Running one API with persistent SQLite is required. Reconciliation only verifies pending signatures. It never rebroadcasts funds. Do not switch the mint or signer addresses while a payout is pending. Back up the database and avoid paying from another application.
 
 ## Checks
 
 ```sh
-node --test pool-sdk/pool.test.mjs backend/server.test.mjs pool-tests.mjs fee-tests.mjs reading-tests.mjs Index/v4/pump-read.test.mjs Index/v4/pump-prepare.test.mjs
+node --test pool-sdk/pool.test.mjs backend/*.test.mjs *-tests.mjs Index/v4/pump-read.test.mjs Index/v4/pump-prepare.test.mjs
+node rewards-ui.cjs
 node ca-ui.cjs
 node pairing-ui.cjs
 node remote-ui.cjs

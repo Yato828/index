@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#92c7ff">
 <title>MEMAQ — The Memecoin Index</title>
-<meta name="description" content="Explore Solana memecoins, preview a pair with $MEMAQ or launch a coin on pump.fun.">
+<meta name="description" content="Explore Solana memecoins and learn how launching with $MEMAQ can qualify your project for creator payouts in SOL and buybacks of your coin.">
 <meta property="og:title" content="MEMAQ — The Memecoin Index">
 <meta property="og:image" content="https://yato828.github.io/index/avatar.png?v=3">
 <link rel="icon" type="image/png" href="avatar.png?v=3">
@@ -20,6 +20,7 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 </script>
 <link rel="stylesheet" href="pairing-story.css">
 <link rel="stylesheet" href="address.css?v=2">
+<link rel="stylesheet" href="rewards.css?v=1">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,7 +41,8 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
       <a href="#index" class="active">Index</a>
       <a href="launchpad.html#/launch">Launchpad</a>
       <a href="launchpad.html#/build">Build index</a>
-      <a href="#pairing">How pairing works</a>
+      <a href="#pairing">Pairing</a>
+      <a href="#rewards">Rewards</a>
       <a href="launchpad.html#/docs">Docs <svg><use href="#out"/></svg></a>
     </nav>
     <div class="tools">
@@ -68,12 +70,12 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
     <div class="skybox">
       <div id="coinscape" aria-label="Explore Solana coins"></div>
       <div class="pitch">
-        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Built on Solana</div>
+        <div class="solana"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#00b68b" d="M4 1h20l-4 4H0z"/><path fill="#378aff" d="M0 8h20l4 4H4z"/><path fill="#8443ff" d="M4 15h20l-4 4H0z"/></svg> Solana <span class="reward-badge" data-reward-badge>Checking rewards</span></div>
         <h1><span class="wordmark"><img src="wordmark.svg" width="637" height="122" alt="MEMAQ"></span><span>The Memecoin Index</span></h1>
-        <p>Pair your coin with <b>$MEMAQ</b>. <a href="#pairing">See how ↓</a></p>
+        <p class="reward-pitch">Launch with <b>$MEMAQ</b> to qualify for SOL payouts and buybacks of your coin. <a href="#rewards">See how ↓</a></p>
         <div class="actions">
-          <button class="btn primary" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
-          <a href="launchpad.html#/launch" class="btn">Launch a coin <svg><use href="#out"/></svg></a>
+          <a href="launchpad.html#/launch" class="btn primary">Launch a coin <svg><use href="#out"/></svg></a>
+          <button class="btn" data-pair><svg><use href="#link"/></svg>Pair your coin</button>
         </div>
         <button type="button" class="ca-badge" disabled aria-label="Solana contract address">
           <strong>CA</strong><span>Coming soon</span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
@@ -153,24 +155,38 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
     <div id="registry-list"></div>
     <button id="more-pairs" hidden>Show more pairs ↓</button>
   </section>
-  <section id="flywheel">
-    <div class="wrap wheel-layout">
+  <section id="flywheel" aria-labelledby="reward-title">
+    <div class="wrap wheel-layout" id="rewards">
       <div class="story">
         <div class="cycle" aria-hidden="true">
           <span class="pool"><img src="tokens/wif.webp" alt=""><img src="tokens/bonk.webp" alt=""><img src="tokens/pengu.webp" alt=""></span>
           <span class="flow"><i></i><i></i></span>
           <img class="pool-mark" src="avatar.png?v=3" alt="">
         </div>
-        <h2>The MEMAQ flywheel</h2>
-        <p>In 1971, <a href="https://www.nasdaq.com/articles/nasdaq%3A-50-years-of-market-innovation-2021-02-11" target="_blank" rel="noopener">Nasdaq</a> brought over-the-counter stock quotes onto one screen. What if the next generation of tickers were dogs, cats and frogs?</p>
-        <p>One quote token connects the market. Each coin trades against <b>$MEMAQ</b> in its own pair.</p>
-        <button class="btn primary" data-pair>Check a pair <svg><use href="#link"/></svg></button>
+        <h2 id="reward-title">The MEMAQ flywheel</h2>
+        <p>Keep your own creator fees. In each funded round, launches in the fee index share <b>30% of the SOL creator fees</b> collected on $MEMAQ through Pump or PumpSwap. Your weight of 1× to 3× sets your share.</p>
+        <div class="reward-split">
+          <div><strong>50%</strong> SOL to creator</div>
+          <div><strong>50%</strong> Buyback budget</div>
+        </div>
+        <a class="btn primary" href="launchpad.html#/launch">Launch a coin <svg><use href="#out"/></svg></a>
+        <p class="reward-waiver"><strong>No MEMAQ service fee for the first 100 verified launches.</strong> Solana fees, rent and any pool costs still apply. <span data-reward-slots></span></p>
       </div>
       <div class="steps">
-        <details open><summary>Pair an existing coin</summary><p>Check both mints against Raydium’s CPMM pools. If there’s no pair, a liquidity provider can fund both sides on Raydium once the official mint is available. Deposits are at risk.</p></details>
-        <details><summary>Launch on MEMAQ</summary><p>When Pump accepts $MEMAQ as a quote, select it before signing to create a native pair. SOL launches need a separate pool to enter the index.</p></details>
-        <details><summary>Who gets the fees?</summary><p>Pump creator fees go to eligible recipients. Raydium pool fees accrue to liquidity providers. MEMAQ pays no listing bonus. Reinvesting platform revenue into pairs is a proposal.</p></details>
+        <details open><summary>How do I qualify?</summary><p>Launch through MEMAQ and select <b>Your coin / $MEMAQ</b> on Pump before signing. Once verified, your launch starts at 1× weight. A SOL launch or a separate Raydium pool can’t earn these rewards, even if your coin appears in the index.</p></details>
+        <details><summary>How do I reach 3× weight?</summary><p>We look back seven days from fee collection. One UTC day with a verified swap that generates creator fees on your Pump curve or its PumpSwap pool raises your weight to 2×. A second day brings it to 3×. Trades signed by your launch wallet or the program wallets don’t count. Your weight only changes your share of the round.</p></details>
+        <details><summary>What could that pay?</summary><p>For example, collecting 10 SOL in fees funds a 3 SOL round. If three launches have weights of 1×, 2× and 3×, the 2× launch gets 2 of 6 shares. That’s 1 SOL in total, split into 0.5 SOL for the creator and 0.5 SOL for buybacks. Without funding, there’s no payout.</p></details>
+        <details><summary>How do buybacks work?</summary><p>The treasury reserves half of your allocation to buy your coin and holds the tokens it purchases. Both payouts and purchases need approval from the treasury wallet. Buybacks also depend on liquidity. A budget doesn’t guarantee a purchase, price increase or profit.</p></details>
+        <details><summary>What about regular trading fees?</summary><p>Pump creator fees still go to eligible recipients. Raydium swap fees accrue to liquidity providers, who risk losing their deposit. Holding $MEMAQ or adding a coin to a personal index pays no bonus.</p></details>
       </div>
+    </div>
+    <div class="wrap reward-round">
+      <div class="reward-heading">
+        <h3>Latest round</h3>
+        <a href="rewards.html">View all rounds <svg><use href="#out"/></svg></a>
+      </div>
+      <p data-reward-status role="status">Checking funding status…</p>
+      <div id="reward-receipt" hidden></div>
     </div>
   </section>
 </main>
@@ -198,5 +214,6 @@ if (/^#\/(launch|docs|build|index|review)(\/|$)/.test(location.hash)) location.r
 <script type="module" src="sky.js?v=6"></script>
 <script type="module" src="pairs.mjs?v=10"></script>
 <script type="module" src="pairing-story.mjs?v=9"></script>
+<script type="module" src="rewards.mjs?v=1"></script>
 </body>
 </html>

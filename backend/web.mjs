@@ -24,7 +24,10 @@ export function serve(req,res,path,mint){
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
-  if(path.startsWith('/admin/'))res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  if(path.startsWith('/admin/')){
+    const rpc=path==='/admin/rewards.html'?' https://api.jup.ag https://solana-rpc.publicnode.com':''
+    res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'"+rpc+"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  }
   if(path==='/project.json'){
     res.setHeader('Cache-Control','no-store')
     res.end(JSON.stringify({ca:mint,x:project.x,api:'self'}))

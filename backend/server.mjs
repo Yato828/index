@@ -1,3 +1,4 @@
+import {rewards} from './rewards.mjs'
 import {poolWatch} from './pool-watch.mjs'
 import {adminPassword,addressManager} from './admin.mjs'
 import {isIP} from 'node:net'
@@ -28,7 +29,7 @@ async function bodyOf(req) {
   throw bad(400,'Send only the token mint')
 }
 
-export function createRegistry({mint='', filename=':memory:', inspect, search, list=listPools, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
+export function createRegistry({rewardConfig={},mint='', filename=':memory:', inspect, search, list=listPools, chain=rpc,password,publicOrigin='',origins=defaults,trustProxy=false,background=false}={}) {
   if(publicOrigin&&(new URL(publicOrigin).origin!==publicOrigin||!publicOrigin.startsWith('https://')||publicOrigin.length>110))throw Error('Set an HTTPS PUBLIC_ORIGIN without a trailing slash')
   if(mint && !validMint(mint)) throw Error('Invalid MEMAQ mint')
   const db=new DatabaseSync(filename)
@@ -43,7 +44,8 @@ export function createRegistry({mint='', filename=':memory:', inspect, search, l
     WHERE excluded.observed > launches.observed`)
   const read=db.prepare('SELECT token,creator,complete,observed FROM launches WHERE mint=? AND token>? ORDER BY token LIMIT 101')
   const media=mediaStore(db,publicOrigin)
-  const recover=reconciler(db,chain,media,save,inspect|| (async (token,quote)=>(await import('../site/pump-bundle.js')).inspectPair(token,quote)))
+  const program=rewards(db,chain,rewardConfig)
+  const recover=reconciler(db,chain,media,save,inspect|| (async (token,quote)=>(await import('../site/pump-bundle.js')).inspectPair(token,quote)),program.record)
   async function verifyMint(address){
     const result=await chain('getAccountInfo',[address,{encoding:'jsonParsed',commitment:'confirmed'}])
     const account=result?.value
@@ -112,6 +114,21 @@ export function createRegistry({mint='', filename=':memory:', inspect, search, l
         return reply(201,await media.upload(req))
       }
       if(route==='GET /api/address-stream')return manager.subscribe(res)
+      if(route==='POST /api/admin/rewards'){
+        const data=await manager.authorize(req)
+        return reply(200,await program.admin(data,()=>manager.mint))
+      }
+      if(route==='GET /api/rewards'||route==='GET /api/reward-rounds'){
+        const target=url.searchParams.get('mint')
+        if(target!==null&&target!==manager.mint)throw bad(409,'Quote mint changed')
+        if(route==='GET /api/rewards'&&url.searchParams.has('token')){
+          const token=url.searchParams.get('token')
+          if(!validMint(token))throw bad(400,'Invalid mint')
+          return reply(200,{mint:manager.mint,token,enrollment:program.enrollment(manager.mint,token)})
+        }
+        return reply(200,route.endsWith('/rewards')?program.overview(manager.mint):
+          program.ledger(manager.mint,Number(url.searchParams.get('id'))))
+      }
       if(route==='POST /api/admin/address'){
         const next=await manager.update(req)
         currentFeed=history(db,next)
@@ -182,6 +199,7 @@ export function createRegistry({mint='', filename=':memory:', inspect, search, l
   if(background){
     tasks.push(setInterval(()=>watches.tick(manager.mint,currentFeed),5000))
     tasks.push(setInterval(()=>recover.tick(currentFeed),5000))
+    tasks.push(setInterval(()=>program.reconcile(()=>manager.mint).catch(()=>console.warn('Receipt verification unavailable')),15000))
     tasks.push(setInterval(async()=>{
       const mint=manager.mint,feed=currentFeed
       if(!mint)return feed.metadata()
@@ -206,7 +224,8 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const origins=local?new Set([...defaults].filter(o=>o.startsWith('http://')).concat(['http://localhost:'+port,'http://127.0.0.1:'+port])):
     new Set([publicOrigin,...(process.env.FRONTEND_ORIGINS||'').split(',').filter(Boolean)])
   for(const origin of origins)if(!local&&(!origin.startsWith('https://')||new URL(origin).origin!==origin))throw Error('Invalid frontend origin')
-  const server=createRegistry({mint:ca,password:adminPassword(),filename:process.env.MEMAQ_DB||new URL('./registry.sqlite',import.meta.url),
+  const rewardConfig={sponsor:process.env.MEMAQ_SPONSOR,creator:process.env.MEMAQ_FEE_CREATOR,treasury:process.env.MEMAQ_TREASURY,mint:process.env.MEMAQ_REWARDS_MINT}
+  const server=createRegistry({rewardConfig,mint:ca,password:adminPassword(),filename:process.env.MEMAQ_DB||new URL('./registry.sqlite',import.meta.url),
     publicOrigin,origins,trustProxy:process.env.TRUST_PROXY==='1',background:true})
   server.listen(port,host,()=>console.log('MEMAQ web and registry',host,port))
 }

@@ -57,7 +57,7 @@ function rpc(method,params){
       }
       const tx=Transaction.from(bytes),sig=bs58.encode(tx.signature),msg=tx.compileMessage(),keys=msg.accountKeys.map(String)
       assert(tx.verifySignatures())
-      receipts.set(sig,{slot:1000,meta:{err:null},transaction:{message:{
+      receipts.set(sig,{slot:1000,meta:{err:null},transaction:{signatures:[sig],message:{
         accountKeys:keys.map((pubkey,i)=>({pubkey,signer:msg.isAccountSigner(i)})),
         instructions:msg.instructions.map(ix=>({programId:keys[ix.programIdIndex],accounts:ix.accounts.map(i=>keys[i]),data:ix.data}))
       }}})

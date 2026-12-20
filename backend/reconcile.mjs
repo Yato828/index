@@ -2,7 +2,7 @@ import {created} from './history.mjs'
 import {validMint} from '../site/evidence.mjs'
 
 // Keep submitted signatures through a restart. Never sign or resend a transaction.
-export function reconciler(db,chain,media,save,inspect){
+export function reconciler(db,chain,media,save,inspect,record){
   db.exec(`CREATE TABLE IF NOT EXISTS submitted (
     signature TEXT PRIMARY KEY,token TEXT NOT NULL,quote TEXT NOT NULL,
     attempts INTEGER DEFAULT 0,next INTEGER NOT NULL) STRICT`)
@@ -20,13 +20,19 @@ export function reconciler(db,chain,media,save,inspect){
     if(!tx)return false
     const info=created(tx,token,slot)
     if(!info){drop.run(signature);return false}
+    let pair
     if(quote&&quote===info.quote){
-      const pair=await inspect(token,quote)
+      pair=await inspect(token,quote)
       if(!pair?.matched||!validMint(pair.creator))return false
       save.run(quote,token,pair.creator,Number(pair.complete),Date.now())
     }
-    feed.launch(token,{...info,icon:media.icon(info.uri)})
-    drop.run(signature)
+    db.exec('BEGIN IMMEDIATE')
+    try{
+      record?.({info,tx,signature,token,pair,quote})
+      feed.launch(token,{...info,icon:media.icon(info.uri)})
+      drop.run(signature)
+      db.exec('COMMIT')
+    }catch(error){db.exec('ROLLBACK');throw error}
     return true
   }
   function processJob(feed,job){

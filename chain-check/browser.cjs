@@ -64,6 +64,11 @@ const quote='4pgMRZ4Ueo6YgwP7En9QzL9HP98rk7Bn8Jn9X2pZpump'
   }
   assert.equal(receipts.size,1)
   const history=await (await context.request.get(actual+'/api/history')).json()
+  const stats=await (await context.request.get(actual+'/api/rewards')).json()
+  assert.equal(stats.eligible,1)
+  assert.equal(stats.freeRemaining,99)
+  assert.equal(stats.latest,null)
+  await p.waitForSelector('#launch-result:has-text("Verified launch #1. Base weight 1×")')
   const [coin]=history.coins
   assert.equal(coin.name,'Integration')
   assert.equal(coin.symbol,'TEST')

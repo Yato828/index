@@ -20,4 +20,4 @@ Use the independently verified public MEMAQ mint in `site/project.json` under `c
 
 The browser uses [PublicNode's shared Solana HTTPS and WebSocket endpoints](https://solana.publicnode.com/). It checks the mainnet genesis hash and retains the successful check for the module lifetime. PublicNode can rate-limit requests. Never put a private RPC key or signing key in the Pages artifact.
 
-The launch keeps creator fees with the creator and disables Holder Rewards. It does not collect an index cut, seed additional liquidity, or promise payouts. See [Pump's current fee schedule](https://solana.pump.fun/docs/fees) before quoting rates.
+The launch keeps creator fees with the creator and disables Holder Rewards. The launch instruction does not deduct an index fee or seed liquidity. The independent [fee index](../../backend/README.md#fee-index) allocates part of the main token's verified SOL creator fees after funding. `collectMainFees` uses the Pump curve. `collectPoolFees` uses the canonical PumpSwap pool and unwraps a temporary WSOL account. Both require a wallet signature. See [Pump's current fee schedule](https://solana.pump.fun/docs/fees) before quoting rates.

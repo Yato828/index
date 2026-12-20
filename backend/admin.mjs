@@ -38,7 +38,7 @@ export function addressManager(db,password,initial,verifyMint){
     const timer=setInterval(()=>res.write(': keepalive\n\n'),20000)
     res.once('close',()=>{clearInterval(timer);listeners.delete(res)})
   }
-  async function update(req){
+  async function authorize(req){
     if(!hash)throw error(503,'Admin unavailable')
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw error(415,'JSON required')
     let body=''
@@ -59,19 +59,24 @@ export function addressManager(db,password,initial,verifyMint){
         throw error(401,'Incorrect password')
       }
       failed=0
-      if(data.previous!==current)throw error(409,'The address changed. Reopen the editor.')
-      const mint=data.mint.trim()
-      if(mint&&(!validMint(mint)||mint==='So11111111111111111111111111111111111111112'))
-        throw error(400,'Enter a valid Solana token mint.')
-      if(mint&&verifyMint){
-        const result=await verifyMint(mint).catch(()=>{throw error(503,'Solana verification unavailable. Try again.')})
-        if(!result)throw error(400,'This address is not an initialized Solana token mint.')
-      }
-      db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES('mint',?)").run(mint)
-      current=mint
-      for(const res of listeners)send(res)
-      return mint
+      return data
     }finally{verifying=false}
   }
-  return {get mint(){return current},subscribe,update}
+  async function update(req){
+    const data=await authorize(req)
+    if(data.previous!==current)throw error(409,'The address changed. Reopen the editor.')
+    const mint=data.mint.trim()
+    if(mint&&(!validMint(mint)||mint==='So11111111111111111111111111111111111111112'))
+      throw error(400,'Enter a valid Solana token mint.')
+    if(mint&&verifyMint){
+      const result=await verifyMint(mint).catch(()=>{throw error(503,'Solana verification unavailable. Try again.')})
+      if(!result)throw error(400,'This address is not an initialized Solana token mint.')
+    }
+    if(data.previous!==current)throw error(409,"The address changed. Reopen the editor.")
+    db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES('mint',?)").run(mint)
+    current=mint
+    for(const res of listeners)send(res)
+    return mint
+  }
+  return {get mint(){return current},subscribe,update,authorize}
 }

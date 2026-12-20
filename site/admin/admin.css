@@ -16,3 +16,4 @@ main{width:min(100%,510px);min-width:0}
 #ca-form .primary{margin-left:auto;height:46px;font-size:16px}
 #ca-remove{color:#b12045;font-size:14px;font-weight:650}
 @media(max-width:440px){#ca-form .row:last-child{flex-direction:column-reverse}#ca-form .primary{width:100%}}
+.manage-link{display:block;text-align:center;margin-top:20px;font-weight:750;color:#103d93}

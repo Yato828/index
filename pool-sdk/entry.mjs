@@ -1,8 +1,9 @@
 import bs58 from 'bs58'
 import {submit} from '../transaction.mjs'
 import './polyfill.js'
-import {PublicKey,Connection,Transaction,ComputeBudgetProgram} from '@solana/web3.js'
-import {getAssociatedTokenAddressSync as ata,unpackMint,unpackAccount,TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,getTransferFeeConfig} from '@solana/spl-token'
+import {PublicKey,Connection,Transaction,ComputeBudgetProgram,SystemProgram,TransactionInstruction,TransactionMessage,VersionedTransaction} from '@solana/web3.js'
+import {getAssociatedTokenAddressSync as ata,unpackMint,unpackAccount,TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,getTransferFeeConfig,createAssociatedTokenAccountIdempotentInstruction,createSyncNativeInstruction,createCloseAccountInstruction} from '@solana/spl-token'
+import {Buffer} from 'buffer'
 import {CREATE_CPMM_POOL_PROGRAM as programId,CREATE_CPMM_POOL_FEE_ACC as feeAccount,
   getCpmmPdaAmmConfigId,getCreatePoolKeys,makeCreateCpmmPoolInInstruction,CpmmConfigInfoLayout,CpmmPoolInfoLayout} from '@raydium-io/raydium-sdk-v2'
 import BN from 'bn.js'
@@ -12,6 +13,15 @@ const genesis='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
 const configId=getCpmmPdaAmmConfigId(programId,0).publicKey
 const native='So11111111111111111111111111111111111111112'
 const network=new Connection(endpoint,'confirmed')
+// Keep the treasury tools on the same local, pinned SDK as pool creation.
+export const solana=Object.freeze({
+  PublicKey,Connection,Transaction,ComputeBudgetProgram,SystemProgram,TransactionInstruction,
+  TransactionMessage,VersionedTransaction,Buffer,ata,unpackAccount,unpackMint,getTransferFeeConfig,
+  TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,createAssociatedTokenAccountIdempotentInstruction,
+  createSyncNativeInstruction,createCloseAccountInstruction,
+  encodeSignature:bs58.encode,decodeSignature:bs58.decode,
+  submitSigned:(conn,tx,expiry,onSent)=>submit(conn,tx,expiry,onSent,bs58.encode)
+})
 function keys(token,quote){
   if(token===quote)throw Error('Choose two different mints.')
   const sorted=[new PublicKey(token),new PublicKey(quote)].sort((a,b)=>a.toBuffer().compare(b.toBuffer()))

@@ -6,6 +6,10 @@ services:
       PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN}
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-https://yato828.github.io}
       MEMAQ_ADMIN_PASSWORD: ${MEMAQ_ADMIN_PASSWORD:?Set a strong admin password}
+      MEMAQ_SPONSOR: ${MEMAQ_SPONSOR:-}
+      MEMAQ_REWARDS_MINT: ${MEMAQ_REWARDS_MINT:-}
+      MEMAQ_FEE_CREATOR: ${MEMAQ_FEE_CREATOR:-}
+      MEMAQ_TREASURY: ${MEMAQ_TREASURY:-}
       TRUST_PROXY: "1"
       SOLANA_RPC: ${SOLANA_RPC:-https://solana-rpc.publicnode.com}
     volumes:

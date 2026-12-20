@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="build.css?v=6">
 <link rel="stylesheet" href="launch.css?v=6">
 <link rel="stylesheet" href="launch-brand.css?v=6">
+<link rel="stylesheet" href="rewards.css?v=1">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -44,7 +45,16 @@
       <p>On <a href="./#pairs">the pairs board</a>, look up a Solana mint. A match requires a Pump curve created against the official $MEMAQ mint or a Raydium CPMM pool with both reserves funded. Anyone can create a pool. A match says nothing about the project’s safety or who owns liquidity.</p>
       <p>For a new coin, the $MEMAQ option is enabled only after Pump confirms eligibility. An existing coin keeps its original quote and can have a separate pool. Setting up a Raydium pool requires both tokens, a starting price, fees and a separate wallet signature. Review the simulated pool creation in MEMAQ or use Raydium directly.</p>
       <p>Until pairs are found, the explorer labels its sample coins. Once pairs appear, weights use each coin’s share of their combined market cap. Weights stay blank if any cap is missing. Without a shared registry, saved Pump checks stay in this browser. Raydium data can lag. Check the full token addresses.</p>
-      <p>Joining pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss.</p>
+      <p>Listing alone pays no bonus. Creator fees depend on qualifying Pump trades. Liquidity providers receive their share of pool fees and bear the risk of loss.</p>
+    </section>
+    <section>
+      <h2>Creator payouts and buybacks</h2>
+      <p>The first 100 verified launches on MEMAQ pay no MEMAQ service fee, whether paired with SOL or $MEMAQ. No service fee is currently set for later launches. You pay network fees and account rent upfront. When sponsorship is enabled, the first 100 launches can receive a manually approved refund for a standard creation transaction costing up to 0.05 SOL. Extra instructions, initial purchases and pool costs are excluded.</p>
+      <p>To qualify for a funded round, launch here on Pump with <b>Your coin / $MEMAQ</b> selected. MEMAQ verifies the creator and original pair on Solana. Adding a pool later won’t change your launch pair.</p>
+      <p>Your own creator fees stay with you. Each funded round distributes 30% of verified SOL creator fees collected from the $MEMAQ Pump bonding curve or its canonical PumpSwap pool. The fee index gives each verified launch a base weight of 1×. In the seven days before collection, each UTC day with a verified swap that generated creator fees on your Pump curve or its PumpSwap pool adds 1×, up to 3× total. We count fee events on Pump and standard PumpSwap v2 buys and sells in the canonical pool. Older AMM instructions and standalone multi-hop swaps do not qualify. Trades signed by your launch wallet, the $MEMAQ creator, the treasury or the sponsor are excluded.</p>
+      <p>Divide your weight by the total weight of eligible launches and multiply by the funded budget. The treasury allocates half to your creator wallet in SOL and reserves half to buy your coin. Both operations need treasury approval. Buybacks also require liquidity. The purchased tokens stay in the treasury.</p>
+      <p>Each round covers verified launches that took place before fee collection. Your personal index, its market cap reading and the weights in the explorer have no effect on rewards. No payout, purchase, price increase or profit is guaranteed.</p>
+      <p><a href="./#rewards">See an example and check the latest round</a></p>
     </section>
     <section>
       <h2>Launching a coin</h2>
@@ -78,7 +88,8 @@
     <form id="issue" autocomplete="off" novalidate>
       <section class="phase">
         <h1>Launch a coin</h1>
-        <p class="intro">Create a token on pump.fun and track your own basket of coins. Choose the trading pair before signing.</p>
+        <p class="intro">Create a token on pump.fun. Launch with $MEMAQ to qualify for SOL payouts and buybacks of your coin. <b data-reward-badge>Checking rewards</b>. <a class="reward-link" href="./#rewards" target="_blank" rel="noopener">See how it works</a></p>
+        <p class="reward-waiver"><strong>No MEMAQ service fee for the first 100 verified launches.</strong> Network fees and rent apply. <span data-reward-slots></span></p>
         <div class="identity-grid">
           <label class="artwork"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="Logo">
             <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><small>Logo</small></span><img hidden alt="Selected logo"></label>
@@ -116,6 +127,7 @@
             <option value="memaq" disabled>Your coin / $MEMAQ</option>
           </select>
           <p id="quote-note" role="status">Checking $MEMAQ availability…</p>
+          <p class="reward-eligibility"><b data-reward-badge>Checking rewards</b>. Only launches paired with $MEMAQ at creation can qualify for funded rounds. <a class="reward-link" href="./#rewards" target="_blank" rel="noopener">Rewards and eligibility</a></p>
           <a id="quote-mint" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
         <p class="explain" id="storage-note"></p>
@@ -204,7 +216,8 @@
 </script>
 <script src="build.js?v=6"></script>
 <script src="pages-market.js?v=memaq2"></script>
-<script src="launch.js?v=10"></script>
+<script src="launch.js?v=11"></script>
+<script type="module" src="rewards.mjs?v=1"></script>
 <script>
   function brandPage(){
     $('.brand').setAttribute('aria-label','MEMAQ home')
