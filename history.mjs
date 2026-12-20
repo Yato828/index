@@ -87,29 +87,41 @@ export async function saveLaunch(item,cfg){
   }
   return false
 }
+// Enrich only mints that were verified by the registry, never the market catalog.
+async function launchMetadata(mints){
+  if(!mints.length)return []
+  const url=new URL('https://api.jup.ag/tokens/v2/search')
+  url.searchParams.set('query',mints.join(','))
+  const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!response.ok)return []
+  const rows=await response.json()
+  return rows.filter(c=>mints.includes(c?.id)).map(c=>({
+    mint:c.id,name:String(c.name||'').slice(0,80),symbol:String(c.symbol||'').slice(0,24),
+    icon:typeof c.icon==='string'&&c.icon.startsWith('https://static.datapi.jup.ag/')?c.icon:null,
+    price:c.usdPrice,cap:c.mcap
+  }))
+}
+
 let revision=0
 export async function showLaunches(cfg,live=[]){
   retrySubmissions(cfg)
   mediaOrigin=cfg.api
   const version=++revision
-  const [{renderLaunches},saved,snapshot]=await Promise.all([
-    import('./launches.js?v=9'),records().catch(()=>[]),window.Market.snapshot,window.featured
+  const [{renderLaunches},saved]=await Promise.all([
+    import('./launches.js?v=10'),records().catch(()=>[])
   ])
   if(version!==revision)return
-  const market=new Map((snapshot.items||[]).map(c=>[c.mint,c]))
   const coins=new Map()
   function add(row){
     const {mint}=row
     if(!validMint(mint)||mint===cfg.ca)return
-    const old=coins.get(mint)
-    const known=basket.get(mint)||market.get(mint)||{}
-    const base=old||{name:known.name,symbol:known.symbol,icon:known.icon}
+    const base=coins.get(mint)||{}
     coins.set(mint,{...base,mint,
       name:row.name||base.name,symbol:row.symbol||base.symbol,
       icon:base.icon?.startsWith('data:')?base.icon:validIcon(row.icon)?row.icon:base.icon,
-      launched:!!(old?.launched||row.launched||row.quote===''),
-      paired:!!(old?.paired||row.paired||cfg.ca&&(row.quote===cfg.ca||row.launchQuote===cfg.ca)),
-      seen:Math.max(old?.seen||0,row.seen||0)})
+      launched:!!(base.launched||row.launched||row.quote===''),
+      paired:!!(base.paired||row.paired||cfg.ca&&(row.quote===cfg.ca||row.launchQuote===cfg.ca)),
+      seen:Math.max(base.seen||0,row.seen||0)})
   }
   const paint=()=>{if(version===revision)renderLaunches([...coins.values()].sort((a,b)=>b.seen-a.seen))}
   // Local artwork can enrich a verified launch. A local record, a historical
@@ -147,7 +159,7 @@ export async function showLaunches(cfg,live=[]){
   }catch{}
   const ids=[...coins.keys()]
   for(let i=0;i<ids.length;i+=40){
-    const matches=await window.Market.launchMetadata(ids.slice(i,i+40)).catch(()=>[])
+    const matches=await launchMetadata(ids.slice(i,i+40)).catch(()=>[])
     if(version!==revision)return
     const updates=[]
     for(const match of matches){

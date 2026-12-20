@@ -162,7 +162,7 @@ function draw(t){
       'translate3d('+(mouse.u*depth*-21)+'px,'+(depth*(scroll*50+mouse.v*-10))+'px,0)'
   })
   for(const p of pieces){
-    const {el,idx,ctx,img,coin,bank,angle,twist}=p
+    const {el,idx,ctx,img,symbol,bank,angle,twist}=p
     const ph=time*(1.25+idx*.06)+idx*1.96
     const parallax=reduced.matches?0:1-idx*.11
     const motion=reduced.matches?0:1
@@ -181,7 +181,7 @@ function draw(t){
     const roll=bank+motion*.095*cos(ph*.77)
     el.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
     const shine=reduced.matches?0:Math.max(0,cos(time*1.25+idx*2.39))**46
-    coinFace(ctx,img,coin.symbol,yaw,roll,.5+sin(ph*.73)*.95+yaw,twist,shine)
+    coinFace(ctx,img,symbol,yaw,roll,.5+sin(ph*.73)*.95+yaw,twist,shine)
   }
   if(!reduced.matches&&visible&&!document.hidden)start()
 }
@@ -198,13 +198,10 @@ hero.addEventListener('pointerleave',()=>{mouse.x=mouse.y=0})
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)start()}).observe(hero)
 document.addEventListener('visibilitychange',start)
 
-const featured=await window.featured
 burstStart=time
 await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)=>{
-  const coin=featured.find(c=>c.symbol===symbol)
-  if(!coin)return
   const img=new Image()
-  img.src=coin.icon
+  img.src='tokens/'+symbol.toLowerCase()+'.webp'
   try{await img.decode()}catch{return}
   const el=document.createElement('span')
   el.className='float f-'+symbol
@@ -213,7 +210,7 @@ await Promise.all(layout.map(async ([symbol,left,top,size,angle,bank,twist],idx)
   canvas.width=canvas.height=idx<2?440:280
   const ctx=canvas.getContext('2d')
   el.append(canvas)
-  pieces.push({el,idx,ctx,img,coin,angle,bank,twist})
+  pieces.push({el,idx,ctx,img,symbol,angle,bank,twist})
   stage.append(el)
   start()
 }))

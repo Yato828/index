@@ -1,6 +1,7 @@
 #pairs{padding-bottom:clamp(44px,5vw,76px);scroll-margin-top:28px}
 .pair-head{display:flex;align-items:center;justify-content:space-between;gap:24px;border-top:var(--line);padding:30px 0 14px}
 .pair-head h2{font-size:clamp(25px,2.4vw,35px);letter-spacing:-.045em}
+#launches:has(.launch-empty) + #pairs .pair-head .btn{display:none}
 .pair-head .btn{flex:none;font-size:16px;height:46px}
 #registry-status{font-size:15px;margin-top:5px;color:var(--sub);max-width:700px}
 .registry-coin{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr auto;gap:16px;align-items:center;padding:16px;border-bottom:var(--line)}

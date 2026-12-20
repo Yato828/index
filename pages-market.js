@@ -93,13 +93,7 @@
     }
     return {items:list.slice(offset,offset+12),more:list.length>offset+12}
   }
-  async function launchMetadata(mints){
-    const ids=mints.filter(id=>mintRE.test(id)).slice(0,100)
-    if(!ids.length)return []
-    const rows=await jupiter('search?query='+encodeURIComponent(ids.join(',')))
-    return rows.filter(c=>ids.includes(c.mint))
-  }
-  window.Market={find,request,catalog,snapshot:initial,launchMetadata}
+  window.Market={find,request,catalog,snapshot:initial}
   function stream(){
     if(typeof WebSocket==='undefined')return
     const socket=new WebSocket('wss://pumpportal.fun/api/data')
