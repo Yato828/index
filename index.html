@@ -21,13 +21,19 @@
         #opening.revealed .stage { top:55.5% }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CdMpcCPz.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CiFAe6ve.css">
+    <script type="module" crossorigin src="./assets/index-BrZNtwKD.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BM9iAyK4.css">
   </head>
   <body style="margin:0;background:#000">
     <div id="opening" aria-hidden="true"><div class="stage"></div></div>
     <script>
       // Start the real film while the app downloads. Division adopts this exact element.
+      const link = navigator.connection
+      const mobile = matchMedia('(max-width: 700px)').matches
+      const pixels = Math.min(innerWidth * 1.09, innerHeight * 1.11) * devicePixelRatio
+      const limited = link?.saveData || /2g|3g/.test(link?.effectiveType)
+      const media = document.documentElement.dataset.media =
+        mobile ? '-small.mp4' : pixels > 1300 && !limited ? '-hd.mp4' : '.mp4'
       if (!location.hash || location.hash === '#top') {
         const opening = document.getElementById('opening')
         let first = !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -38,7 +44,7 @@
           film.playsInline = true
           film.preload = 'auto'
           film.poster = './media/intro.jpg'
-          film.src = matchMedia('(max-width: 700px)').matches ? './media/intro-small.mp4' : './media/intro.mp4'
+          film.src = './media/intro' + media
           opening.firstElementChild.append(film)
           // Avoid starting on a single frame if the next packets are still in flight.
           const requestedAt = performance.now()
@@ -47,8 +53,16 @@
             if (!film.isConnected) return
             const buffered = film.buffered.length ? film.buffered.end(0) : 0
             const elapsed = performance.now() - requestedAt
+            if (document.documentElement.dataset.media === '-hd.mp4' &&
+                (film.error || (elapsed > 1050 && buffered < 0.5))) {
+              document.documentElement.dataset.media = '.mp4'
+              film.src = './media/intro.mp4'
+              requestAnimationFrame(start)
+              return
+            }
             const slow = elapsed > 740 && buffered > 0
-            if (!film.error && elapsed < (slow ? 1550 : 1200) && buffered < (slow ? 0.61 : 0.34)) {
+            const cushion = document.documentElement.dataset.media === '-hd.mp4' ? 0.7 : slow ? 0.61 : 0.34
+            if (!film.error && elapsed < (slow ? 1550 : 1200) && buffered < cushion) {
               requestAnimationFrame(start)
               return
             }
