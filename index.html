@@ -21,7 +21,7 @@
         #opening.revealed .stage { top:55.5% }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-BrZNtwKD.js"></script>
+    <script type="module" crossorigin src="./assets/index-7ihoDfKz.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BM9iAyK4.css">
   </head>
   <body style="margin:0;background:#000">
@@ -49,19 +49,21 @@
           // Avoid starting on a single frame if the next packets are still in flight.
           const requestedAt = performance.now()
           film.dataset.buffering = ''
+          let high = media === '-hd.mp4'
           function start() {
             if (!film.isConnected) return
             const buffered = film.buffered.length ? film.buffered.end(0) : 0
             const elapsed = performance.now() - requestedAt
-            if (document.documentElement.dataset.media === '-hd.mp4' &&
+            if (high &&
                 (film.error || (elapsed > 1050 && buffered < 0.5))) {
-              document.documentElement.dataset.media = '.mp4'
+              high = false
+              film.dataset.lite = 'true'
               film.src = './media/intro.mp4'
               requestAnimationFrame(start)
               return
             }
             const slow = elapsed > 740 && buffered > 0
-            const cushion = document.documentElement.dataset.media === '-hd.mp4' ? 0.7 : slow ? 0.61 : 0.34
+            const cushion = high ? 0.7 : slow ? 0.61 : 0.34
             if (!film.error && elapsed < (slow ? 1550 : 1200) && buffered < cushion) {
               requestAnimationFrame(start)
               return
