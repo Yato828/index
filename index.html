@@ -2,17 +2,71 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TAPDEX | Tap the next event</title>
-    <link rel="icon" href="./tap.svg" />
-    <meta
-      name="description"
-      content="Pick live Solana events, from whale buys to Pump.fun migrations. Tap to play with demo SOL."
-    />
-    <script type="module" crossorigin src="./assets/index-CZsyRO0E.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cao10AbP.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000" />
+    <link rel="icon" href="data:," />
+    <title>SPLITT / Cell division on Solana</title>
+    <style>
+      #opening { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+      #opening .stage { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(109vw,max(635px,111svh)); aspect-ratio:16/9 }
+      #opening .stage > * { display:block; width:100%; height:100% }
+      #opening.revealed .stage { top:54.6% }
+      @media(max-width:700px) {
+        #opening .stage { width:min(115vw,76svh) }
+        #opening.revealed .stage { top:58% }
+      }
+      @media(min-width:701px) and (max-height:680px) { #opening .stage { width:605px } }
+      @media(max-height:510px) and (min-width:560px) {
+        #opening .stage { width:max(330px,95svh) }
+        #opening.revealed .stage { top:55.5% }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CdMpcCPz.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CiFAe6ve.css">
   </head>
-  <body style="margin: 0">
+  <body style="margin:0;background:#000">
+    <div id="opening" aria-hidden="true"><div class="stage"></div></div>
+    <script>
+      // Start the real film while the app downloads. Division adopts this exact element.
+      if (!location.hash || location.hash === '#top') {
+        const opening = document.getElementById('opening')
+        let first = !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        try { if (sessionStorage.getItem('splitt:intro') === 'done') first = false } catch {}
+        if (first) {
+          const film = document.createElement('video')
+          film.muted = true
+          film.playsInline = true
+          film.preload = 'auto'
+          film.poster = './media/intro.jpg'
+          film.src = matchMedia('(max-width: 700px)').matches ? './media/intro-small.mp4' : './media/intro.mp4'
+          opening.firstElementChild.append(film)
+          // Avoid starting on a single frame if the next packets are still in flight.
+          const requestedAt = performance.now()
+          film.dataset.buffering = ''
+          function start() {
+            if (!film.isConnected) return
+            const buffered = film.buffered.length ? film.buffered.end(0) : 0
+            const elapsed = performance.now() - requestedAt
+            const slow = elapsed > 740 && buffered > 0
+            if (!film.error && elapsed < (slow ? 1550 : 1200) && buffered < (slow ? 0.61 : 0.34)) {
+              requestAnimationFrame(start)
+              return
+            }
+            delete film.dataset.buffering
+            if (opening.contains(film)) film.play().catch(() => {})
+            else film.dispatchEvent(new Event('intro-ready'))
+          }
+          requestAnimationFrame(start)
+        } else {
+          const poster = new Image()
+          poster.alt = ''
+          poster.fetchPriority = 'high'
+          poster.src = './media/pulse.jpg'
+          opening.classList.add('revealed')
+          opening.firstElementChild.append(poster)
+        }
+      }
+    </script>
     <div id="root"></div>
   </body>
 </html>
